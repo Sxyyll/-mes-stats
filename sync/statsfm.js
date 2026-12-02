@@ -30,21 +30,36 @@ export async function fetchStreams({ user, after, before = Date.now(), pageSize 
   }
 }
 
-async function lookup(kind, ids, chunk, fetchImpl) {
-  const names = new Map();
+async function lookup(kind, ids, chunk, fetchImpl, pick) {
+  const found = new Map();
   for (let i = 0; i < ids.length; i += chunk) {
     const url = `${STATSFM_API}/${kind}/list?ids=${ids.slice(i, i + chunk).join(",")}`;
-    for (const item of (await getJson(url, fetchImpl)).items || []) names.set(item.id, item.name);
+    for (const item of (await getJson(url, fetchImpl)).items || []) found.set(item.id, pick(item));
   }
-  return names;
+  return found;
 }
 
-// Noms des albums et des artistes cités par les écoutes.
-export async function fetchNames(streams, { chunk = 100, fetchImpl = fetch } = {}) {
+// Albums (nom, pochette, artistes) et artistes (nom, photo, genres) cités par les écoutes.
+export async function fetchCatalog(streams, { chunk = 100, fetchImpl = fetch } = {}) {
   const albumIds = [...new Set(streams.map((s) => s.albumId).filter((id) => id != null))];
   const artistIds = [...new Set(streams.flatMap((s) => s.artistIds || []))];
   return {
-    albums: await lookup("albums", albumIds, chunk, fetchImpl),
-    artists: await lookup("artists", artistIds, chunk, fetchImpl),
+    albums: await lookup("albums", albumIds, chunk, fetchImpl, (a) => ({
+      name: a.name,
+      image: a.image || "",
+      artists: (a.artists || []).map(({ id, name }) => ({ id, name })),
+    })),
+    artists: await lookup("artists", artistIds, chunk, fetchImpl, (a) => ({
+      name: a.name,
+      image: a.image || "",
+      genres: a.genres || [],
+    })),
   };
+}
+
+// Seulement les noms (pour le robot ListenBrainz).
+export async function fetchNames(streams, opts) {
+  const { albums, artists } = await fetchCatalog(streams, opts);
+  const names = (m) => new Map([...m].map(([id, v]) => [id, v.name]));
+  return { albums: names(albums), artists: names(artists) };
 }

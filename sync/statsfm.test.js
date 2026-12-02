@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fetchStreams, fetchNames } from "./statsfm.js";
+import { fetchStreams, fetchNames, fetchCatalog } from "./statsfm.js";
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const s = (id, endTime, extra = {}) => ({ id, endTime, playedMs: 1000, trackName: id, albumId: 1, artistIds: [1], ...extra });
@@ -26,6 +26,15 @@ test("fetchStreams passes after and stops on a short page", async () => {
 test("fetchStreams throws a clear error on HTTP failure", async () => {
   const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
   await expect(fetchStreams({ user: "sayyll", before: 1, fetchImpl })).rejects.toThrow("stats.fm HTTP 503");
+});
+
+test("fetchCatalog keeps images, genres and album artists", async () => {
+  const fetchImpl = vi.fn(async (url) => ok({ items: url.includes("/albums/")
+    ? [{ id: 7, name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }], label: "x" }]
+    : [{ id: 1, name: "aespa", image: "a.jpg", genres: ["k-pop"], followers: 9 }] }));
+  const { albums, artists } = await fetchCatalog([s("x", "2026-01-01T00:00:00.000Z", { albumId: 7, artistIds: [1] })], { fetchImpl });
+  expect(albums.get(7)).toEqual({ name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }] });
+  expect(artists.get(1)).toEqual({ name: "aespa", image: "a.jpg", genres: ["k-pop"] });
 });
 
 test("fetchNames looks up album and artist names in chunks and indexes them by id", async () => {
