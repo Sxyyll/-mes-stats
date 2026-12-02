@@ -1,8 +1,9 @@
-// Réglages du pont stats.fm → ListenBrainz.
-export { LB_USER } from "../src/config.js";
+// Réglages des scripts (fichier des écoutes, pont stats.fm → ListenBrainz).
+// Pseudo stats.fm (le profil doit rester public) : même réglage que le site.
+export { STATSFM_USER } from "../src/config.js";
 
-// Pseudo stats.fm (le profil doit rester public).
-export const STATSFM_USER = "sayyll";
+// Pseudo ListenBrainz (seulement pour le pont et l'historique YouTube Music).
+export const LB_USER = "Sayyll";
 
 // Coupure entre le fichier d'historique et le robot (secondes UTC) :
 // le fichier contient les écoutes terminées avant, le robot copie celles d'après.

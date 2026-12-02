@@ -3,8 +3,9 @@ import Section, { SectionBody } from "./Section.jsx";
 import Cover from "./Cover.jsx";
 import { listens } from "../lib/format.js";
 
+// Artistes : leur photo stats.fm, sinon la pochette de leur album le mieux classé.
 function coverFor(it, round, coverMap) {
-  if (!round) return it.cover;
+  if (it.cover || !round) return it.cover || null;
   return (coverMap && coverMap.get(String(it.name).toLowerCase())) || null;
 }
 

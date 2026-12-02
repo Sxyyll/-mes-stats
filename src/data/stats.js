@@ -42,6 +42,8 @@ function firstIndex(ds, from) {
 }
 
 const collator = new Intl.Collator("fr");
+// Nom donné par stats.fm aux titres qu'il n'a pas reconnus : l'écoute compte, mais pas dans le top titres.
+const UNKNOWN_TITLE = "Unknown track name";
 const artistNames = (ds, t) => t.artists.map((a) => ds.artists[a].name).join(", ");
 
 function ranked(counts, describe) {
@@ -57,7 +59,9 @@ export function top(ds, entity, from) {
   for (let i = firstIndex(ds, from); i < ds.at.length; i++) {
     const ti = ds.track[i];
     const t = ds.tracks[ti];
-    if (entity === "recordings") add(ti);
+    if (entity === "recordings") {
+      if (t.title !== UNKNOWN_TITLE) add(ti);
+    }
     else if (entity === "artists") t.artists.forEach(add);
     else if (t.album >= 0) add(t.album);
   }

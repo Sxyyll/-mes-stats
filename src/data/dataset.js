@@ -1,8 +1,7 @@
 // Toutes les écoutes en mémoire : le fichier refait à chaque mise en ligne (public/data/listens.json,
 // voir sync/dataset.js), plus les écoutes que stats.fm a enregistrées depuis.
 import { fetchStreams, fetchCatalog } from "../../sync/statsfm.js";
-
-export const STATSFM_USER = "sayyll";
+import { STATSFM_USER } from "../config.js";
 
 export function decode(json) {
   const ds = {

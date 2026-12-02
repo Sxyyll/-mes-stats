@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { LB_USER, RANGES, DEFAULT_RANGE } from "./config.js";
-import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/listenbrainz.js";
+import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE } from "./config.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
 import { useStat } from "./hooks/useStat.js";
 import { artistCoverMap } from "./lib/artwork.js";
 import { day } from "./lib/format.js";
@@ -10,7 +10,6 @@ import StatTiles from "./components/StatTiles.jsx";
 import GenreChips from "./components/GenreChips.jsx";
 import ListeningClock from "./components/ListeningClock.jsx";
 import RecentList from "./components/RecentList.jsx";
-import StatusMessage from "./components/StatusMessage.jsx";
 
 export default function App() {
   const [range, setRange] = useState(DEFAULT_RANGE);
@@ -32,7 +31,7 @@ export default function App() {
         <div>
           <h1>Mes stats</h1>
           <p className="sub">
-            <a href={`https://listenbrainz.org/user/${encodeURIComponent(LB_USER)}/`}>{LB_USER}</a>
+            <a href={`https://stats.fm/${encodeURIComponent(STATSFM_USER)}`}>{USER_NAME}</a>
             <span> · YouTube Music, Spotify et Apple Music</span>
           </p>
         </div>
@@ -46,39 +45,33 @@ export default function App() {
         </label>
       </header>
 
-      {tracks.state === "notfound" ? (
-        <StatusMessage kind="notfound" />
-      ) : (
-        <>
-          <StatTiles clock={clock} tracks={tracks} artists={artists} albums={albums} />
+      <StatTiles clock={clock} tracks={tracks} artists={artists} albums={albums} />
 
-          <Section title="Top genres" subtitle={`Tes genres les plus écoutés ${phrase}`}>
-            <SectionBody stat={genres} isEmpty={(d) => !d.genres.length} skeletonHeight={40}>
-              {(d) => <GenreChips genres={d.genres} />}
-            </SectionBody>
-          </Section>
+      <Section title="Top genres" subtitle={`Tes genres les plus écoutés ${phrase}`}>
+        <SectionBody stat={genres} isEmpty={(d) => !d.genres.length} skeletonHeight={40}>
+          {(d) => <GenreChips genres={d.genres} />}
+        </SectionBody>
+      </Section>
 
-          <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} />
-          <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} />
-          <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} />
+      <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} />
+      <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} />
+      <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} />
 
-          <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
-            <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>
-              {(d) => <ListeningClock hours={d.hours} />}
-            </SectionBody>
-          </Section>
+      <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
+        <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>
+          {(d) => <ListeningClock hours={d.hours} />}
+        </SectionBody>
+      </Section>
 
-          <Section title="Écoutes récentes" subtitle="Tes derniers titres écoutés">
-            <RecentList
-              listens={recent.state === "ok" ? recent.data : null}
-              error={!["loading", "ok"].includes(recent.state)}
-              onRetry={recent.retry}
-            />
-          </Section>
+      <Section title="Écoutes récentes" subtitle="Tes derniers titres écoutés">
+        <RecentList
+          listens={recent.state === "ok" ? recent.data : null}
+          error={!["loading", "ok"].includes(recent.state)}
+          onRetry={recent.retry}
+        />
+      </Section>
 
-          {updated && <p className="muted updated">Classements calculés par ListenBrainz le {day(updated)}</p>}
-        </>
-      )}
+      {updated && <p className="muted updated">Dernière écoute prise en compte le {day(updated)}</p>}
     </div>
   );
 }

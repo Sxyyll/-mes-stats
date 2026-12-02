@@ -11,8 +11,7 @@ export function useStat(load, deps) {
     load(ctrl.signal)
       .then((res) => {
         if (ctrl.signal.aborted) return;
-        if (res && res.status === "pending") setSt({ state: "pending" });
-        else setSt({ state: "ok", data: res });
+        setSt({ state: "ok", data: res });
       })
       .catch((e) => {
         if (ctrl.signal.aborted || (e && e.name === "AbortError")) return;

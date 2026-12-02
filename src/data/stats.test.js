@@ -102,3 +102,11 @@ test("recent lists the latest listens first", () => {
     { at: monday + 3600, track: "Supernova", artist: "aespa, nævis", cover: "girls.jpg" },
   ]);
 });
+
+test("listens stats.fm could not name stay out of top tracks but count for artists and albums", () => {
+  const d = ds([[monday, 0], [monday + 60, 0]]);
+  d.tracks[0] = { title: "Unknown track name", artists: [0], album: 0 };
+  expect(top(d, "recordings", null)).toMatchObject({ total: 0, items: [] });
+  expect(top(d, "artists", null).items[0]).toMatchObject({ name: "aespa", count: 2 });
+  expect(top(d, "release-groups", null).items[0]).toMatchObject({ name: "Girls", count: 2 });
+});

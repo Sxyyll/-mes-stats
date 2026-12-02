@@ -1,0 +1,65 @@
+// Le site lit le fichier des écoutes une seule fois, puis calcule chaque section.
+const file = {
+  v: 1,
+  cutoff: 1796000000,
+  artists: [["aespa", "aespa.jpg", ["k-pop"], 1], ["WINTER", "", ["k-pop"], 2]],
+  albums: [["Whiplash", "w.jpg", 0, 7]],
+  tracks: [["Whiplash", [0], 0, 11], ["Spark", [1], -1, 12]],
+  t: [1795000000, 600, 600],
+  k: [0, 1, 0],
+};
+const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+
+beforeEach(() => vi.resetModules());
+afterEach(() => vi.unstubAllGlobals());
+
+function serve(listensFile = () => ok(file)) {
+  const fetch = vi.fn(async (url) => (url === "./data/listens.json" ? listensFile() : ok({ items: [] })));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+test("fetchTop ranks artists from the listens file, with their photo", async () => {
+  serve();
+  const { fetchTop } = await import("./stats.js");
+  const res = await fetchTop("artists", "all_time", { signal: new AbortController().signal });
+  expect(res.items).toEqual([
+    { rank: 1, name: "aespa", artist: null, count: 2, cover: "aespa.jpg" },
+    { rank: 2, name: "WINTER", artist: null, count: 1, cover: null },
+  ]);
+  expect(res.total).toBe(2);
+});
+
+test("every section reads the same file, downloaded once", async () => {
+  const fetch = serve();
+  const { fetchTop, fetchClock, fetchGenres, fetchRecent } = await import("./stats.js");
+  const [albums, clock, genres, recent] = await Promise.all([
+    fetchTop("release-groups", "all_time"),
+    fetchClock("all_time"),
+    fetchGenres("all_time"),
+    fetchRecent(),
+  ]);
+  expect(albums.items).toEqual([{ rank: 1, name: "Whiplash", artist: "aespa", count: 2, cover: "w.jpg" }]);
+  expect(clock.total).toBe(3);
+  expect(genres.genres).toEqual([{ name: "k-pop", count: 3 }]);
+  expect(recent[0]).toMatchObject({ at: 1795001200, track: "Whiplash", artist: "aespa" });
+  expect(fetch.mock.calls.filter(([u]) => u === "./data/listens.json")).toHaveLength(1);
+});
+
+test("periods are counted from their start", async () => {
+  serve();
+  const { fetchClock } = await import("./stats.js");
+  // Les écoutes du fichier datent de novembre 2026 : en juin 2027, « cette année » n'en contient aucune.
+  const res = await fetchClock("this_year", { now: new Date(2027, 5, 1) });
+  expect(res.total).toBe(0);
+});
+
+test("a missing listens file rejects with kind network, and the next try downloads it again", async () => {
+  let fail = true;
+  const fetch = serve(() => (fail ? { ok: false, status: 404, json: async () => ({}) } : ok(file)));
+  const { fetchTop } = await import("./stats.js");
+  await expect(fetchTop("recordings", "all_time")).rejects.toMatchObject({ kind: "network" });
+  fail = false;
+  await expect(fetchTop("recordings", "all_time")).resolves.toMatchObject({ total: 2 });
+  expect(fetch.mock.calls.filter(([u]) => u === "./data/listens.json")).toHaveLength(2);
+});

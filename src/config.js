@@ -1,7 +1,6 @@
-// Ton pseudo ListenBrainz : c'est la seule ligne à changer pour un autre profil.
-export const LB_USER = "Sayyll";
-
-export const API_BASE = "https://api.listenbrainz.org/1";
+// Ton nom affiché et ton pseudo stats.fm (le profil doit rester public).
+export const USER_NAME = "Sayyll";
+export const STATSFM_USER = "sayyll";
 
 export const RANGES = [
   { id: "this_week", label: "Cette semaine", phrase: "cette semaine" },
@@ -13,9 +12,3 @@ export const RANGES = [
 ];
 
 export const DEFAULT_RANGE = "this_month";
-
-export const TABS = [
-  { id: "recordings", label: "Titres" },
-  { id: "artists", label: "Artistes" },
-  { id: "release-groups", label: "Albums" },
-];

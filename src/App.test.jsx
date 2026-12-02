@@ -1,11 +1,10 @@
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import App from "./App.jsx";
-import { fetchTop, fetchRecent, fetchClock, fetchGenres, LBError } from "./api/listenbrainz.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
 
-vi.mock("./api/listenbrainz.js", async (orig) => {
-  const real = await orig();
-  return { ...real, fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn() };
-});
+vi.mock("./api/stats.js", () => ({ fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn() }));
+
+const failure = () => Object.assign(new Error("fichier des écoutes injoignable"), { kind: "network" });
 
 const ok = (items, total = items.length) => ({ status: "ok", lastUpdated: 1700000000, total, items });
 const item = (rank, name, count = 10, artist = "aespa", cover = null) => ({ rank, name, artist, count, cover });
@@ -80,17 +79,9 @@ test("the listening clock draws 24 hours", async () => {
   expect(clock.querySelectorAll("[data-hour]")).toHaveLength(24);
 });
 
-test("a pending section shows its note while the others render", async () => {
-  defaults();
-  fetchGenres.mockResolvedValue({ status: "pending" });
-  render(<App />);
-  expect(await screen.findByText("Supernova")).toBeInTheDocument();
-  expect(within(section("Top genres")).getByText(/en cours de calcul/)).toBeInTheDocument();
-});
-
 test("a failing section can be retried on its own", async () => {
   defaults();
-  fetchGenres.mockRejectedValueOnce(new LBError("network"));
+  fetchGenres.mockRejectedValueOnce(failure());
   render(<App />);
   const retry = await within(section("Top genres")).findByRole("button", { name: "Réessayer" });
   fireEvent.click(retry);
@@ -118,6 +109,14 @@ test("artists are illustrated with their best album cover", async () => {
   await screen.findByText("Armageddon");
   const img = within(section("Top artistes")).getByRole("listitem").querySelector("img");
   expect(img).toHaveAttribute("src", "https://c/arma.jpg");
+});
+
+test("an artist's own photo comes before its best album cover", async () => {
+  defaults({ artists: ok([item(1, "aespa", 641, null, "https://a/aespa.jpg")], 161) });
+  render(<App />);
+  await screen.findByText("Armageddon");
+  const img = within(section("Top artistes")).getByRole("listitem").querySelector("img");
+  expect(img).toHaveAttribute("src", "https://a/aespa.jpg");
 });
 
 test("a slow older response never replaces a newer one", async () => {
@@ -151,12 +150,18 @@ test("recent listens are listed", async () => {
   expect(screen.getByText("il y a 5 minutes")).toBeInTheDocument();
 });
 
-test("an unknown profile shows one clear message", async () => {
+test("the name links to the stats.fm profile and nothing mentions ListenBrainz", async () => {
   defaults();
-  fetchTop.mockRejectedValue(new LBError("notfound"));
   render(<App />);
-  expect(await screen.findByText("Profil ListenBrainz introuvable : Sayyll")).toBeInTheDocument();
-  expect(screen.getAllByText(/Profil ListenBrainz introuvable/)).toHaveLength(1);
+  await screen.findByText("Supernova");
+  expect(screen.getByRole("link", { name: "Sayyll" })).toHaveAttribute("href", "https://stats.fm/sayyll");
+  expect(document.body.textContent).not.toMatch(/ListenBrainz/);
+});
+
+test("the footer gives the day of the latest listen counted", async () => {
+  defaults();
+  render(<App />);
+  expect(await screen.findByText("Dernière écoute prise en compte le 14 novembre")).toBeInTheDocument();
 });
 
 test("an empty clock says there is nothing yet instead of drawing empty wedges", async () => {
@@ -167,12 +172,12 @@ test("an empty clock says there is nothing yet instead of drawing empty wedges",
   expect(screen.queryByRole("img", { name: /Horloge d'écoute/ })).toBeNull();
 });
 
-test("a 404 on a secondary section is treated as a retryable error", async () => {
+test("when the listens cannot be loaded, each section says so and offers a retry", async () => {
   defaults();
-  fetchGenres.mockRejectedValueOnce(new LBError("notfound"));
+  fetchTop.mockRejectedValue(failure());
   render(<App />);
-  const genres = section("Top genres");
-  expect(await within(genres).findByText("Impossible de joindre ListenBrainz")).toBeInTheDocument();
-  expect(within(genres).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
-  expect(screen.queryByText(/Profil ListenBrainz introuvable/)).toBeNull();
+  const tracks = section("Top titres");
+  expect(await within(tracks).findByText("Impossible de charger tes écoutes")).toBeInTheDocument();
+  expect(within(tracks).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  expect(screen.getByText("k-pop")).toBeInTheDocument();
 });
