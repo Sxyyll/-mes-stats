@@ -4,7 +4,7 @@ Site perso façon **stats.fm** pour **Sayyll** (ListenBrainz : `Sayyll`, GitHub 
 
 ## Comment ça marche
 - Toutes les écoutes vont dans **ListenBrainz** ; le site ne fait que lire l'API publique `https://api.listenbrainz.org/1` depuis le navigateur (CORS ok, pas de clé). Aucun serveur, aucune base.
-- Sources : historique YouTube Music importé (fichier `.log`, voir plus bas) ; Spotify connecté dans ListenBrainz ; nouvelles écoutes YouTube Music via Web Scrobbler / Pano Scrobbler ; Apple Music via BrainzPlayer ou un scrobbler selon l'appareil.
+- Sources : historique YouTube Music importé (fichier `.log`, voir plus bas) ; Spotify connecté dans ListenBrainz ; nouvelles écoutes YouTube Music via Web Scrobbler / Pano Scrobbler ; Apple Music via un scrobbler selon l'appareil. La connexion Apple Music de ListenBrainz sert seulement à écouter dans BrainzPlayer (seule option « Play music on ListenBrainz », pas d'importeur Apple dans le code de ListenBrainz) : elle n'enregistre pas les écoutes de l'appli Apple Music.
 - Déploiement : un push sur `main` lance `.github/workflows/deploy.yml` (tests + build + GitHub Pages). Vérifier avec `gh run list -R Sxyyll/-mes-stats --limit 1`.
 
 ## Commandes
@@ -34,6 +34,8 @@ npm run build
 ## À savoir
 - Les écoutes importées peuvent mettre **jusqu'à 2 semaines** à apparaître dans les stats ListenBrainz (recalcul ~quotidien).
 - Import historique : `tools/ytm_to_scrobblerlog.py watch-history.json sortie.log` convertit un export Google Takeout (YouTube et YouTube Music → historique, JSON) en fichier Audioscrobbler ; l'importer sur ListenBrainz → Paramètres → Écoute d'importation → « Audioscrobbler/Rockbox ». Garde seulement YouTube Music, nettoie « - Topic », retire les titres passés en moins de 30 s. Premier import fait le 2026-12-02 (31 411 écoutes, 28/12/2023 → 10/11/2026).
+- Import historique Spotify : natif ListenBrainz (`.zip` « Historique de streaming étendu », service « Spotify » ; l'importeur garde les fichiers `*audio*`/`endsong*.json`, ignore < 30 s passées et le mode privé). Date de fin = jour de la connexion Spotify, pour éviter les doublons. Export demandé le 2026-12-02.
+- Import historique Apple Music : pas d'importeur ListenBrainz. Export demandé le 2026-12-02 (privacy.apple.com, « Informations sur Apple Media Services »). Convertisseur `.log` à écrire **sur le vrai fichier** (format variable : certains exports n'ont pas les artistes dans `Apple Music Play Activity.csv`). Design : `docs/2026-12-02-import-spotify-apple-design.md`.
 
 ## Petits défauts connus (laissés volontairement)
 - `fetchClock` / `fetchGenres` ne sont pas en cache ; changer de période relance toutes les requêtes.

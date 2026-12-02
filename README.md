@@ -8,11 +8,19 @@ Les données viennent de mon profil ListenBrainz (`Sayyll`), le site se met à j
 Tout passe par ListenBrainz : le site ne fait qu'afficher ce qui s'y trouve.
 
 - **Ton ancien historique YouTube Music** : sur listenbrainz.org, menu de ton profil → *Paramètres* → *Écoute d'importation*. Choisis **Audioscrobbler/Rockbox** et envoie le fichier `youtube-music-historique.log`.
-- **Spotify** : *Paramètres* → *Services de connexion* → connecte Spotify. Les nouvelles écoutes arrivent automatiquement. (Pour l'historique complet, demande ton « historique de streaming étendu » à Spotify, puis importe le .zip avec le service **Spotify**.)
+- **Spotify, à partir de maintenant** : *Paramètres* → *Services de connexion* → connecte Spotify avec l'option qui enregistre ton historique. Les nouvelles écoutes arrivent toutes seules.
+- **Ton ancien historique Spotify** (une seule fois) :
+  1. Sur spotify.com, va dans *Compte* → *Confidentialité*, coche **Historique de streaming étendu** et envoie la demande. Attention : ce n'est pas la case « Données de compte », qui ne contient que la dernière année. Spotify peut mettre jusqu'à 30 jours à t'envoyer un mail avec le fichier (un .zip).
+  2. Sur listenbrainz.org : *Paramètres* → *Écoute d'importation*, choisis le service **Spotify** et envoie le .zip tel quel, sans le décompresser.
+  3. Si la page te demande des dates, mets comme date de fin le jour où tu as connecté Spotify à ListenBrainz : après ce jour-là, tes écoutes y sont déjà, et elles seraient comptées deux fois. Si elle ne demande pas de dates, importe quand même : les éventuels doublons ne concernent que la période après la connexion.
+- **Ton ancien historique Apple Music** (une seule fois) :
+  1. Sur privacy.apple.com, connecte-toi, choisis *Obtenir une copie de vos données*, coche **Informations sur Apple Media Services** et envoie la demande. Apple peut mettre jusqu'à 7 jours.
+  2. ListenBrainz ne sait pas lire ce fichier : il faut d'abord le transformer en fichier .log, comme pour YouTube Music. L'outil pour ça sera ajouté dans `tools/` quand on aura le fichier sous les yeux, car son contenu change selon les comptes.
+  3. Ensuite, comme pour YouTube Music : *Écoute d'importation* → **Audioscrobbler/Rockbox** → le fichier .log.
 - **YouTube Music, à partir de maintenant** :
   - sur ordinateur : l'extension **Web Scrobbler** (Chrome ou Firefox), connectée à ListenBrainz ;
   - sur Android : l'appli **Pano Scrobbler**, connectée à ListenBrainz.
-- **Apple Music** : dépend de l'appareil (Pano Scrobbler sur Android, une appli de scrobbling sur Mac). Sur iPhone, c'est plus limité.
+- **Apple Music, à partir de maintenant** : connecter Apple Music dans les *Services de connexion* de ListenBrainz **ne suffit pas**. Ça sert seulement à écouter de la musique sur le site listenbrainz.org ; ce que tu écoutes dans l'appli Apple Music n'est pas enregistré. Il faut une appli de scrobbling, qui dépend de l'appareil (Pano Scrobbler sur Android, une appli de scrobbling sur Mac). Sur iPhone, c'est plus limité.
 
 ListenBrainz recalcule les classements environ une fois par jour, mais des écoutes importées peuvent mettre jusqu'à deux semaines à apparaître dans les classements. En attendant, le site affiche « Tes stats sont en cours de calcul » : c'est normal.
 
