@@ -1,0 +1,108 @@
+// Calculs du site à partir de toutes les écoutes (voir dataset.js). Heures et périodes : heure du navigateur.
+
+// Début de la période en secondes (null = depuis toujours).
+export function rangeStart(range, now = new Date()) {
+  const d = new Date(now);
+  switch (range) {
+    case "this_week":
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      break;
+    case "this_month":
+      d.setHours(0, 0, 0, 0);
+      d.setDate(1);
+      break;
+    case "quarter":
+      d.setMonth(d.getMonth() - 3);
+      break;
+    case "half_yearly":
+      d.setMonth(d.getMonth() - 6);
+      break;
+    case "this_year":
+      d.setHours(0, 0, 0, 0);
+      d.setMonth(0, 1);
+      break;
+    default:
+      return null;
+  }
+  return d.getTime() / 1000;
+}
+
+// Index de la première écoute de la période (les écoutes sont triées par début).
+function firstIndex(ds, from) {
+  if (from == null) return 0;
+  let lo = 0;
+  let hi = ds.at.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ds.at[mid] < from) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+const collator = new Intl.Collator("fr");
+const artistNames = (ds, t) => t.artists.map((a) => ds.artists[a].name).join(", ");
+
+function ranked(counts, describe) {
+  const rows = [...counts].map(([key, count]) => ({ ...describe(key), count }));
+  rows.sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
+  return rows.slice(0, 100).map((r, i) => ({ rank: i + 1, ...r }));
+}
+
+// entity : recordings | artists | release-groups
+export function top(ds, entity, from) {
+  const counts = new Map();
+  const add = (key) => counts.set(key, (counts.get(key) || 0) + 1);
+  for (let i = firstIndex(ds, from); i < ds.at.length; i++) {
+    const ti = ds.track[i];
+    const t = ds.tracks[ti];
+    if (entity === "recordings") add(ti);
+    else if (entity === "artists") t.artists.forEach(add);
+    else if (t.album >= 0) add(t.album);
+  }
+  let items;
+  if (entity === "recordings") {
+    items = ranked(counts, (ti) => {
+      const t = ds.tracks[ti];
+      return { name: t.title, artist: artistNames(ds, t), cover: t.album >= 0 ? ds.albums[t.album].image || null : null };
+    });
+  } else if (entity === "artists") {
+    items = ranked(counts, (ai) => ({ name: ds.artists[ai].name, artist: null, cover: ds.artists[ai].image || null }));
+  } else {
+    items = ranked(counts, (bi) => {
+      const al = ds.albums[bi];
+      return { name: al.name, artist: al.artist >= 0 ? ds.artists[al.artist].name : null, cover: al.image || null };
+    });
+  }
+  return { status: "ok", lastUpdated: ds.at.length ? ds.at[ds.at.length - 1] : null, total: counts.size, items };
+}
+
+export function clock(ds, from) {
+  const hours = Array(24).fill(0);
+  const start = firstIndex(ds, from);
+  for (let i = start; i < ds.at.length; i++) hours[new Date(ds.at[i] * 1000).getHours()]++;
+  return { status: "ok", hours, total: ds.at.length - start };
+}
+
+export function genres(ds, from) {
+  const counts = new Map();
+  for (let i = firstIndex(ds, from); i < ds.at.length; i++) {
+    const seen = new Set();
+    for (const a of ds.tracks[ds.track[i]].artists) for (const g of ds.artists[a].genres) seen.add(g);
+    for (const g of seen) counts.set(g, (counts.get(g) || 0) + 1);
+  }
+  const list = [...counts].map(([name, count]) => ({ name, count }));
+  list.sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
+  return { status: "ok", genres: list.slice(0, 20) };
+}
+
+export function recent(ds, n = 50) {
+  const out = [];
+  for (let i = ds.at.length - 1; i >= 0 && out.length < n; i--) {
+    const t = ds.tracks[ds.track[i]];
+    const cover = (t.album >= 0 && ds.albums[t.album].image) || ds.artists[t.artists[0]].image || null;
+    out.push({ at: ds.at[i], track: t.title, artist: artistNames(ds, t), cover });
+  }
+  return out;
+}
