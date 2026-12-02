@@ -14,7 +14,7 @@ Tout passe par ListenBrainz : le site ne fait qu'afficher ce qui s'y trouve.
   - sur Android : l'appli **Pano Scrobbler**, connectée à ListenBrainz.
 - **Apple Music** : dépend de l'appareil (Pano Scrobbler sur Android, une appli de scrobbling sur Mac). Sur iPhone, c'est plus limité.
 
-ListenBrainz recalcule les classements environ une fois par jour : juste après un import, le site affiche « Tes stats sont en cours de calcul ». C'est normal, reviens le lendemain.
+ListenBrainz recalcule les classements environ une fois par jour, mais des écoutes importées peuvent mettre jusqu'à deux semaines à apparaître dans les classements. En attendant, le site affiche « Tes stats sont en cours de calcul » : c'est normal.
 
 ## 2. Mettre le site en ligne (gratuit, avec GitHub Pages)
 

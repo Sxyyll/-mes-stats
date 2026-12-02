@@ -1,8 +1,15 @@
 import Cover from "./Cover.jsx";
 import { ago } from "../lib/format.js";
 
-export default function RecentList({ listens, error }) {
-  if (error) return <p className="muted">Écoutes récentes indisponibles pour le moment.</p>;
+export default function RecentList({ listens, error, onRetry }) {
+  if (error) {
+    return (
+      <div>
+        <p className="muted">Écoutes récentes indisponibles pour le moment.</p>
+        <button type="button" className="retry small" aria-label="Réessayer les écoutes récentes" onClick={onRetry}>Réessayer</button>
+      </div>
+    );
+  }
   if (!listens) return <p className="muted">Chargement…</p>;
   if (!listens.length) return <p className="muted">Pas encore d'écoute enregistrée.</p>;
   return (

@@ -1,7 +1,7 @@
 import { LB_USER } from "../config.js";
 
 const TEXT = {
-  pending: "Tes stats sont en cours de calcul par ListenBrainz, reviens demain.",
+  pending: "Tes stats sont en cours de calcul par ListenBrainz. Après un import, ça peut prendre jusqu'à deux semaines.",
   empty: "Aucune écoute sur cette période.",
   network: "Impossible de joindre ListenBrainz",
   ratelimit: "Impossible de joindre ListenBrainz",

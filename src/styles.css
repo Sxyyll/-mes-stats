@@ -55,9 +55,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .status{padding:48px 0;text-align:center}
 .status p{margin:0 0 8px}
 .retry{margin-top:10px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:600}
+.retry.small{margin:4px 0 12px;padding:8px 16px;min-height:40px;font-size:14px}
 .skeleton{height:300px;border-radius:12px;background:linear-gradient(90deg,var(--surface),#1f1c27,var(--surface));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
+@media (prefers-reduced-motion:reduce){.retry.small{margin:4px 0 12px;padding:8px 16px;min-height:40px;font-size:14px}
+.skeleton{animation:none}}
 @media (max-width:600px){
   .podium-card .name{font-size:14px}
   .podium-card .artist,.podium-card .count{font-size:13px}

@@ -14,6 +14,7 @@ export default function App() {
   const [top, setTop] = useState({ state: "loading" });
   const [coverMap, setCoverMap] = useState(null);
   const [recent, setRecent] = useState({ listens: null, error: false });
+  const [recentAttempt, setRecentAttempt] = useState(0);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -39,11 +40,12 @@ export default function App() {
 
   useEffect(() => {
     const ctrl = new AbortController();
+    setRecent({ listens: null, error: false });
     fetchRecent({ signal: ctrl.signal })
       .then((listens) => !ctrl.signal.aborted && setRecent({ listens, error: false }))
       .catch((e) => !ctrl.signal.aborted && e.name !== "AbortError" && setRecent({ listens: null, error: true }));
     return () => ctrl.abort();
-  }, [attempt]);
+  }, [attempt, recentAttempt]);
 
   return (
     <div className="page">
@@ -82,7 +84,7 @@ export default function App() {
 
         <aside className="side">
           <h2>Écoutes récentes</h2>
-          <RecentList listens={recent.listens} error={recent.error} />
+          <RecentList listens={recent.listens} error={recent.error} onRetry={() => setRecentAttempt((n) => n + 1)} />
         </aside>
       </div>
     </div>

@@ -37,7 +37,7 @@ test("switching to Artistes and 6 mois fetches artists for half_yearly", async (
 test("pending stats show the computing message", async () => {
   fetchTop.mockResolvedValue({ status: "pending" });
   render(<App />);
-  expect(await screen.findByText("Tes stats sont en cours de calcul par ListenBrainz, reviens demain.")).toBeInTheDocument();
+  expect(await screen.findByText("Tes stats sont en cours de calcul par ListenBrainz. Après un import, ça peut prendre jusqu'à deux semaines.")).toBeInTheDocument();
 });
 
 test("a network error offers a retry that fetches again", async () => {
@@ -105,4 +105,14 @@ test("Réessayer also reloads recent listens that failed", async () => {
   expect(await screen.findByText("Écoutes récentes indisponibles pour le moment.")).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }));
   expect(await screen.findByText("Whiplash")).toBeInTheDocument();
+});
+
+test("failed recent listens can be retried on their own", async () => {
+  fetchTop.mockResolvedValue(ok([item(1, "Drama")]));
+  fetchRecent.mockRejectedValueOnce(new LBError("http")).mockResolvedValue([{ at: Math.floor(Date.now() / 1000) - 60, track: "Whiplash", artist: "aespa", cover: null }]);
+  render(<App />);
+  expect(await screen.findByText("Écoutes récentes indisponibles pour le moment.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Réessayer les écoutes récentes" }));
+  expect(await screen.findByText("Whiplash")).toBeInTheDocument();
+  expect(fetchTop).toHaveBeenCalledTimes(1);
 });
