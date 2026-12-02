@@ -27,7 +27,9 @@ export async function fetchListens({ user, minTs, now = Math.floor(Date.now() / 
       seen.add(key);
       fresh++;
       const m = l.track_metadata || {};
-      out.push({ listenedAt: l.listened_at, artist: m.artist_name, title: m.track_name });
+      const info = m.additional_info || {};
+      const client = info.original_submission_client ?? info.submission_client ?? "";
+      out.push({ listenedAt: l.listened_at, artist: m.artist_name, title: m.track_name, client });
     }
     if (!listens.length || fresh === 0 || oldest < minTs) return out;
     maxTs = oldest + 1;

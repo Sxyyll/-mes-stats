@@ -12,13 +12,23 @@ test("fetchListens pages backwards and stops below minTs", async () => {
     .mockResolvedValueOnce(ok({ payload: { listens: [lbListen(200, "m2"), lbListen(100, "m1"), lbListen(50, "m0")] } }));
   const res = await fetchListens({ user: "Sayyll", minTs: 100, now: 400, fetchImpl });
   expect(res).toEqual([
-    { listenedAt: 300, artist: "A", title: "T" },
-    { listenedAt: 200, artist: "A", title: "T" },
-    { listenedAt: 100, artist: "A", title: "T" },
+    { listenedAt: 300, artist: "A", title: "T", client: "" },
+    { listenedAt: 200, artist: "A", title: "T", client: "" },
+    { listenedAt: 100, artist: "A", title: "T", client: "" },
   ]);
   expect(fetchImpl.mock.calls[0][0]).toBe("https://api.listenbrainz.org/1/user/Sayyll/listens?count=1000&max_ts=401");
   expect(fetchImpl.mock.calls[1][0]).toBe("https://api.listenbrainz.org/1/user/Sayyll/listens?count=1000&max_ts=201");
   expect(fetchImpl).toHaveBeenCalledTimes(2);
+});
+
+test("fetchListens tells which client first submitted each listen", async () => {
+  const withInfo = (at, info) => ({ ...lbListen(at, `m${at}`), track_metadata: { artist_name: "A", track_name: "T", additional_info: info } });
+  const fetchImpl = vi.fn().mockResolvedValueOnce(ok({ payload: { listens: [
+    withInfo(30, { original_submission_client: "YouTube Music (Google Takeout)", submission_client: "Audioscrobbler Archive Importer" }),
+    withInfo(20, { submission_client: "BrainzPlayer" }),
+  ] } })).mockResolvedValueOnce(ok({ payload: { listens: [] } }));
+  const res = await fetchListens({ user: "Sayyll", minTs: 0, now: 40, fetchImpl });
+  expect(res.map((l) => l.client)).toEqual(["YouTube Music (Google Takeout)", "BrainzPlayer"]);
 });
 
 test("fetchListens stops on an empty page", async () => {
