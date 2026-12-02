@@ -6,6 +6,7 @@ const now = new Date(2026, 11, 2, 15, 0, 0);
 
 test("rangeStart follows the period labels, in local time", () => {
   expect(rangeStart("this_week", now)).toBe(sec(2026, 10, 30)); // lundi 30 novembre 0 h
+  expect(rangeStart("four_weeks", now)).toBe(sec(2026, 10, 4, 15)); // 28 jours avant, comme stats.fm
   expect(rangeStart("this_month", now)).toBe(sec(2026, 11, 1));
   expect(rangeStart("quarter", now)).toBe(sec(2026, 8, 2, 15));
   expect(rangeStart("half_yearly", now)).toBe(sec(2026, 5, 2, 15));

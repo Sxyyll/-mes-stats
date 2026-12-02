@@ -23,14 +23,14 @@ beforeEach(() => {
   [fetchTop, fetchRecent, fetchClock, fetchGenres].forEach((f) => f.mockReset());
 });
 
-test("loads every section for this month by default", async () => {
+test("loads every section for the last 4 weeks by default", async () => {
   defaults();
   render(<App />);
   expect(await screen.findByText("Supernova")).toBeInTheDocument();
-  expect(screen.getByRole("combobox", { name: "Période" })).toHaveValue("this_month");
-  for (const e of ["recordings", "artists", "release-groups"]) expect(fetchTop).toHaveBeenCalledWith(e, "this_month", expect.anything());
-  expect(fetchClock).toHaveBeenCalledWith("this_month", expect.anything());
-  expect(fetchGenres).toHaveBeenCalledWith("this_month", expect.anything());
+  expect(screen.getByRole("combobox", { name: "Période" })).toHaveValue("four_weeks");
+  for (const e of ["recordings", "artists", "release-groups"]) expect(fetchTop).toHaveBeenCalledWith(e, "four_weeks", expect.anything());
+  expect(fetchClock).toHaveBeenCalledWith("four_weeks", expect.anything());
+  expect(fetchGenres).toHaveBeenCalledWith("four_weeks", expect.anything());
 });
 
 test("changing the period refetches every section for that range", async () => {
@@ -123,7 +123,7 @@ test("a slow older response never replaces a newer one", async () => {
   defaults();
   let resolveOld;
   fetchTop.mockImplementation((entity, range) => {
-    if (entity === "recordings" && range === "this_month") return new Promise((r) => { resolveOld = r; });
+    if (entity === "recordings" && range === "four_weeks") return new Promise((r) => { resolveOld = r; });
     return Promise.resolve(entity === "recordings" ? ok([item(1, "Nouveau")]) : ok([]));
   });
   render(<App />);

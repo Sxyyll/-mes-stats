@@ -4,6 +4,7 @@ export const STATSFM_USER = "sayyll";
 
 export const RANGES = [
   { id: "this_week", label: "Cette semaine", phrase: "cette semaine" },
+  { id: "four_weeks", label: "4 semaines", phrase: "ces 4 dernières semaines" },
   { id: "this_month", label: "Ce mois-ci", phrase: "ce mois-ci" },
   { id: "quarter", label: "3 mois", phrase: "ces 3 derniers mois" },
   { id: "half_yearly", label: "6 mois", phrase: "ces 6 derniers mois" },
@@ -11,4 +12,4 @@ export const RANGES = [
   { id: "all_time", label: "Depuis toujours", phrase: "depuis toujours" },
 ];
 
-export const DEFAULT_RANGE = "this_month";
+export const DEFAULT_RANGE = "four_weeks";

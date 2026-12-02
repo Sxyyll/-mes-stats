@@ -22,7 +22,7 @@ LISTENBRAINZ_TOKEN=… node sync/run.js   # un passage du robot
 ```
 
 ## Code
-- `src/config.js` : `USER_NAME`, `STATSFM_USER`, périodes (`this_week`, `this_month`, `quarter`, `half_yearly`, `this_year`, `all_time`) avec libellé et `phrase`.
+- `src/config.js` : `USER_NAME`, `STATSFM_USER`, périodes (`this_week`, `four_weeks` = 28 derniers jours comme stats.fm et période par défaut, `this_month`, `quarter`, `half_yearly`, `this_year`, `all_time`) avec libellé et `phrase`.
 - `src/data/dataset.js` : `decode` (fichier v1 → tableaux `at`/`track` triés + index des ids stats.fm), `addLive` (écoutes stats.fm après la coupure), `loadDataset`, `getDataset` (un seul chargement partagé, réessayable ; erreur `kind:"network"`).
 - `src/data/stats.js` : `rangeStart` (périodes en heure locale, semaine depuis lundi), `top` (recordings / artists / release-groups, 100 premiers, `total` = nombre distinct, titres « Unknown track name » exclus du top titres), `clock` (heure locale de chaque écoute), `genres` (top 20, une fois par écoute et par genre), `recent`.
 - `src/api/stats.js` : `fetchTop(entity, range)`, `fetchClock`, `fetchGenres`, `fetchRecent` (mêmes signatures que l'ancien client ListenBrainz).

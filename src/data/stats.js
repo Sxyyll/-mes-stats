@@ -8,6 +8,9 @@ export function rangeStart(range, now = new Date()) {
       d.setHours(0, 0, 0, 0);
       d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
       break;
+    case "four_weeks": // comme « 4 weeks » sur stats.fm
+      d.setDate(d.getDate() - 28);
+      break;
     case "this_month":
       d.setHours(0, 0, 0, 0);
       d.setDate(1);
