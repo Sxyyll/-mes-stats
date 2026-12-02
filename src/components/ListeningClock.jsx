@@ -43,7 +43,7 @@ export default function ListeningClock({ hours }) {
           );
         })}
       </svg>
-      <figcaption>{hasData ? `Tu écoutes le plus vers ${peak}h` : "écoutes"}</figcaption>
+      <figcaption>{hasData ? `Tu écoutes le plus vers ${peak}h` : "Aucune écoute"}</figcaption>
     </figure>
   );
 }

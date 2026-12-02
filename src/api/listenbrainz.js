@@ -88,6 +88,7 @@ function statsUrl(kind, range) {
 }
 
 // Écoutes par heure de la journée (somme de tous les jours), décalées de l'UTC vers l'heure du navigateur.
+// Le décalage est celui d'aujourd'hui : sur une longue période, les écoutes d'été sont décalées d'1h.
 export async function fetchClock(range, { signal } = {}) {
   const data = await getJson(statsUrl("daily-activity", range), signal);
   if (data === null) return { status: "pending" };

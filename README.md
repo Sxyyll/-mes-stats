@@ -1,6 +1,6 @@
 # Mes stats
 
-Mon stats.fm perso : top titres, artistes et albums, et écoutes récentes, pour YouTube Music, Spotify et Apple Music.
+Mon stats.fm perso, pour YouTube Music, Spotify et Apple Music : nombre d'écoutes, titres / artistes / albums différents, top genres, top titres, top artistes, top albums, horloge d'écoute et écoutes récentes.
 Les données viennent de mon profil ListenBrainz (`Sayyll`), le site se met à jour tout seul.
 
 ## 1. Brancher tes écoutes sur ListenBrainz

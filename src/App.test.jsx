@@ -158,3 +158,21 @@ test("an unknown profile shows one clear message", async () => {
   expect(await screen.findByText("Profil ListenBrainz introuvable : Sayyll")).toBeInTheDocument();
   expect(screen.getAllByText(/Profil ListenBrainz introuvable/)).toHaveLength(1);
 });
+
+test("an empty clock says there is nothing yet instead of drawing empty wedges", async () => {
+  defaults();
+  fetchClock.mockResolvedValue({ status: "ok", hours: hours(0), total: 0 });
+  render(<App />);
+  expect(await within(section("Horloge d'écoute")).findByText("Aucune écoute sur cette période.")).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: /Horloge d'écoute/ })).toBeNull();
+});
+
+test("a 404 on a secondary section is treated as a retryable error", async () => {
+  defaults();
+  fetchGenres.mockRejectedValueOnce(new LBError("notfound"));
+  render(<App />);
+  const genres = section("Top genres");
+  expect(await within(genres).findByText("Impossible de joindre ListenBrainz")).toBeInTheDocument();
+  expect(within(genres).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  expect(screen.queryByText(/Profil ListenBrainz introuvable/)).toBeNull();
+});

@@ -63,7 +63,7 @@ export default function App() {
           <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} />
 
           <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
-            <SectionBody stat={clock} skeletonHeight={300}>
+            <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>
               {(d) => <ListeningClock hours={d.hours} />}
             </SectionBody>
           </Section>
