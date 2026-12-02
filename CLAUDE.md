@@ -3,50 +3,57 @@
 Site perso façon **stats.fm** pour **Sayyll** (ListenBrainz : `Sayyll`, GitHub : `Sxyyll`), qui ajoute les écoutes **YouTube Music** (absentes de stats.fm) à Spotify et Apple Music. L'utilisateur écrit en français, n'est pas développeur : expliquer simplement, en français.
 
 ## Comment ça marche
-- Toutes les écoutes vont dans **ListenBrainz** ; le site ne fait que lire l'API publique `https://api.listenbrainz.org/1` depuis le navigateur (CORS ok, pas de clé). Aucun serveur, aucune base.
-- Sources : historique YouTube Music importé (fichier `.log`, voir plus bas) ; historique Spotify + Apple Music et nouvelles écoutes Apple Music (iPhone et ordi) copiés depuis **stats.fm** (profil public `sayyll`) par `sync/` ; nouvelles écoutes YouTube Music via Web Scrobbler / Pano Scrobbler ; Spotify connecté dans ListenBrainz (Sayyll n'écoute plus Spotify). La connexion Apple Music de ListenBrainz sert seulement à écouter dans BrainzPlayer (pas d'enregistrement, pas d'importeur Apple).
-- Déploiement : un push sur `main` lance `.github/workflows/deploy.yml` (tests + build + GitHub Pages). Vérifier avec `gh run list -R Sxyyll/-mes-stats --limit 1`.
+- Le site **calcule lui-même** ses classements dans le navigateur (plus de ListenBrainz depuis le 2026-12-02 : il n'avait calculé aucun classement). Aucun serveur, aucune base.
+- Données : `public/data/listens.json` (toutes les écoutes, une par une, format compact v1), refait à chaque mise en ligne par `sync/build-data.js` depuis **stats.fm** (profil public `sayyll` : Spotify + Apple Music iPhone/ordi) et `data/youtube-music.json` (historique YouTube Music figé, 31 411 écoutes, extrait de ListenBrainz). À l'ouverture, le site ajoute les écoutes stats.fm terminées après la coupure du fichier (API publique, CORS ok).
+- Déploiement : `.github/workflows/deploy.yml` (push sur `main` + chaque nuit à 4h17 UTC : tests, fichier des écoutes, build, GitHub Pages ; job `keepalive` contre la pause des 60 jours). Vérifier avec `gh run list -R Sxyyll/-mes-stats --limit 1`.
+- ListenBrainz n'est plus qu'une sauvegarde facultative : robot `sync.yml` lancé à la main seulement.
 
 ## Commandes
 ```bash
 npm install
+npm run data       # public/data/listens.json (NODE_USE_ENV_PROXY=1 dans le conteneur Claude) — nécessaire pour npm run dev
 npm run dev        # vraies données
 npm run dev:mock   # données d'exemple hors ligne (VITE_MOCK remplace fetch, cf. src/api/mockFetch.js)
-npm test           # vitest (74 tests)
-node sync/make-log.js sortie.log   # historique stats.fm → .log (NODE_USE_ENV_PROXY=1 dans le conteneur Claude)
-LISTENBRAINZ_TOKEN=… node sync/run.js   # un passage du robot
+npm test           # vitest (79 tests)
 npm run build
+# Sauvegarde ListenBrainz (facultatif) :
+node sync/make-log.js sortie.log   # historique stats.fm → .log
+LISTENBRAINZ_TOKEN=… node sync/run.js   # un passage du robot
 ```
 
 ## Code
-- `src/config.js` : pseudo ListenBrainz, périodes (`this_week`, `this_month`, `quarter`, `half_yearly`, `this_year`, `all_time`) avec libellé et `phrase`.
-- `src/api/listenbrainz.js` : `fetchTop(entity, range)` (recordings / artists / release-groups, `total`, cache 1h), `fetchClock` (daily-activity, UTC → heure locale), `fetchGenres` (genre-activity agrégé), `fetchRecent`, `LBError{kind}`. HTTP 204 = stats pas encore calculées → `{status:'pending'}`.
+- `src/config.js` : `USER_NAME`, `STATSFM_USER`, périodes (`this_week`, `this_month`, `quarter`, `half_yearly`, `this_year`, `all_time`) avec libellé et `phrase`.
+- `src/data/dataset.js` : `decode` (fichier v1 → tableaux `at`/`track` triés + index des ids stats.fm), `addLive` (écoutes stats.fm après la coupure), `loadDataset`, `getDataset` (un seul chargement partagé, réessayable ; erreur `kind:"network"`).
+- `src/data/stats.js` : `rangeStart` (périodes en heure locale, semaine depuis lundi), `top` (recordings / artists / release-groups, 100 premiers, `total` = nombre distinct, titres « Unknown track name » exclus du top titres), `clock` (heure locale de chaque écoute), `genres` (top 20, une fois par écoute et par genre), `recent`.
+- `src/api/stats.js` : `fetchTop(entity, range)`, `fetchClock`, `fetchGenres`, `fetchRecent` (mêmes signatures que l'ancien client ListenBrainz).
 - `src/hooks/useStat.js` : chargement par section, annulation des réponses périmées, `retry()` par section.
-- `src/components/` : `StatTiles`, `Section`/`SectionBody`, `Carousel` (‹ › + grille), `GenreChips`, `ListeningClock` (rosace SVG), `RecentList`, `Cover` (initiales si pas de pochette).
+- `src/components/` : `StatTiles`, `Section`/`SectionBody`, `Carousel` (‹ › + grille ; artistes : photo stats.fm, sinon pochette de leur meilleur album), `GenreChips`, `ListeningClock` (rosace SVG), `RecentList`, `Cover` (initiales si pas d'image), `StatusMessage` (`empty` / `error`).
 - Style dans `src/styles.css` : fond `#1e1f23`, menthe `#3ee4a1`, Sora + Inter.
-- `sync/` (Node 22, sans dépendance, indépendant du site) : `statsfm.js` (API stats.fm non officielle, `/users/{id}/streams` + `/albums|artists/list`), `lb.js` (lecture / `submit-listens`), `listens.js` (`toListen`, `dedupe` : même titre + 1er artiste, ±10 min, un pour un), `scrobblerlog.js`, `history.js` + `make-log.js` (fichier unique), `sync.js` + `run.js` (robot), `config.js` (`SYNC_SINCE`, fenêtre, 30 jours). Robot : `.github/workflows/sync.yml` (« Copie stats.fm », toutes les heures à :23, secret `LISTENBRAINZ_TOKEN`, se réactive lui-même contre la pause des 60 jours).
+- `sync/` (Node 22, sans dépendance) : `statsfm.js` (API stats.fm non officielle, `/users/{id}/streams` + `/albums|artists/list`, aussi utilisé par le site), `dataset.js` (`buildDataset` : fichier v1, doublons YouTube Music/stats.fm écartés) + `build-data.js`, `ytm.js` + `export-ytm.js` (extraction unique de `data/youtube-music.json`). Sauvegarde ListenBrainz : `lb.js`, `listens.js` (`toListen`, `dedupe` : même titre + 1er artiste, ±10 min, un pour un), `scrobblerlog.js`, `history.js` + `make-log.js`, `sync.js` + `run.js`, `config.js` (`SYNC_SINCE`, `LB_USER`, 30 jours).
 - Méthode suivie : TDD (test qui échoue d'abord), commits petits.
 
 ## Décisions prises avec l'utilisateur
-- Approche « site en ligne branché sur ListenBrainz » (pas de page Claude, pas d'import manuel répété).
+- Approche « site en ligne » (pas de page Claude, pas d'import manuel répété) : d'abord branché sur ListenBrainz, remplacé ensuite par le classement maison.
 - Site indépendant, **à intégrer plus tard au site aespa** (React + Motion + GSAP, React Bits) : composants en React sans bibliothèque d'UI pour pouvoir les copier.
 - Mise en page calquée sur stats.fm (capture fournie) : une seule page, pas d'onglets.
 - Classements par nombre d'écoutes. **Pas de minutes / heures** : l'historique YouTube Music n'a pas de durées.
-- Pas de photos d'artistes dans ListenBrainz → pochette de leur album le plus écouté.
-- Apple Music (seul service écouté maintenant, iPhone + ordi) : **pont stats.fm → ListenBrainz**, approche A : historique en un `.log` importé à la main une fois, puis robot GitHub Actions toutes les heures.
+- Photos d'artistes : celles de stats.fm ; à défaut, pochette de leur album le mieux classé sur la période.
+- Apple Music (seul service écouté maintenant, iPhone + ordi) : d'abord **pont stats.fm → ListenBrainz** (historique `.log` importé une fois + robot horaire).
+- Puis **classement maison** (approche D, design `docs/2026-12-02-classement-maison-design.md`) : le site calcule tout depuis stats.fm + l'historique YouTube Music ; ListenBrainz n'est plus lu, le robot ne tourne plus tout seul.
 
 ## À savoir
-- Les écoutes importées peuvent mettre **jusqu'à 2 semaines** à apparaître dans les stats ListenBrainz (recalcul ~quotidien).
-- Import historique : `tools/ytm_to_scrobblerlog.py watch-history.json sortie.log` convertit un export Google Takeout (YouTube et YouTube Music → historique, JSON) en fichier Audioscrobbler ; l'importer sur ListenBrainz → Paramètres → Écoute d'importation → « Audioscrobbler/Rockbox ». Garde seulement YouTube Music, nettoie « - Topic », retire les titres passés en moins de 30 s. Premier import fait le 2026-12-02 (31 411 écoutes, 28/12/2023 → 10/11/2026).
-- Pont stats.fm (design `docs/2026-12-02-pont-statsfm-design.md`) : fichier `statsfm-historique.log` généré le 2026-12-02 (273 753 écoutes, 28/07/2018 → 02/12/2026 ; 85 écartées car déjà dans ListenBrainz — surtout des écoutes YouTube Music du même titre à quelques minutes ; 94 sans artiste chez stats.fm). `SYNC_SINCE = 1796250780` (2026-12-02 22:33 UTC) : avant = fichier, après = robot. Ne **pas** importer en plus les exports Spotify / Apple (doublons).
-- stats.fm : horaires Apple Music approximatifs (plusieurs titres à la même minute) ; `listened_at` = `endTime − playedMs`. API non officielle : si elle change ou si le profil devient privé, le robot échoue (mail de GitHub).
+- Fichier des écoutes au 2026-12-02 : 305 166 écoutes (28/07/2018 → aujourd'hui), 16 045 titres, 5 855 artistes, 5 988 albums ; 4,6 Mo (1,4 Mo compressé). 83 écoutes YouTube Music écartées car déjà dans stats.fm (même titre + artiste à ±10 min), 94 écoutes stats.fm sans artiste écartées.
+- stats.fm : horaires Apple Music approximatifs (plusieurs titres à la même minute) ; début d'écoute = `endTime − playedMs`. ~9 300 écoutes (06/2025 → 12/2025) ont pour titre « Unknown track name » (titres que stats.fm ne connaît plus) : comptées pour artistes / albums / genres / horloge, pas dans le top titres. API non officielle : si elle change ou si le profil devient privé, la mise en ligne de la nuit échoue (mail de GitHub) et le site garde la veille.
+- Historique YouTube Music d'origine : `tools/ytm_to_scrobblerlog.py watch-history.json sortie.log` (Google Takeout → Audioscrobbler ; garde seulement YouTube Music, nettoie « - Topic », retire les titres passés en moins de 30 s). Importé dans ListenBrainz le 2026-12-02 (31 411 écoutes, 28/12/2023 → 10/11/2026), puis figé dans `data/youtube-music.json`.
+- Sauvegarde ListenBrainz : `statsfm-historique.log` importé le 2026-12-02 (273 753 écoutes) ; `SYNC_SINCE = 1796250780` (2026-12-02 22:33 UTC) : avant = fichier, après = robot. Ne **pas** importer en plus les exports Spotify / Apple (doublons). Les stats ListenBrainz peuvent mettre jusqu'à 2 semaines à apparaître.
 
 ## Petits défauts connus (laissés volontairement)
-- `fetchClock` / `fetchGenres` ne sont pas en cache ; changer de période relance toutes les requêtes.
+- Le fichier des écoutes (1,4 Mo compressé) est téléchargé à chaque visite (cache du navigateur) ; les nouvelles écoutes n'apparaissent qu'en rechargeant la page.
+- Changer de période recalcule toutes les sections (≈ 0,2 s sur « depuis toujours »).
 - Boutons ‹ › de 36 px, actifs aux deux bouts de la rangée.
-- Horloge : décalage horaire du jour appliqué à toute la période (écoutes d'été +1h sur « depuis toujours »).
-- Plusieurs sections en erreur annoncent chacune un `role=alert` ; `TABS` dans `config.js` n'est plus utilisé.
-- Artistes en collaboration (« X & Y ») sans image ; un `listen_count` manquant afficherait « NaN écoutes ».
+- Si le fichier est injoignable, chaque section annonce son propre `role=alert`.
+- Les albums de l'historique YouTube Music sont inconnus : ces écoutes ne comptent que dans les titres / artistes s'ils ne correspondent pas à un titre stats.fm.
+- Albums et titres en plusieurs versions (« - EP », « (Apple Music Edition) », « - Live… ») comptés séparément, comme chez stats.fm.
 
 ## Historique des docs
 `docs/` contient les designs et plans (premier site, puis restyle stats.fm).
