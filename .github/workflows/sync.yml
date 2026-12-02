@@ -1,0 +1,43 @@
+name: Copie stats.fm
+
+# Toutes les heures : copie dans ListenBrainz les nouvelles écoutes stats.fm (Apple Music).
+# Activation : ajouter le secret LISTENBRAINZ_TOKEN (Settings → Secrets and variables → Actions).
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Nombre de jours à revérifier"
+        required: false
+        default: "30"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copier les nouvelles écoutes
+        run: node sync/run.js
+        env:
+          LISTENBRAINZ_TOKEN: ${{ secrets.LISTENBRAINZ_TOKEN }}
+          SYNC_DAYS: ${{ inputs.days }}
+      # GitHub met en pause les robots programmés après 60 jours sans activité sur le projet :
+      # le robot se réactive lui-même à chaque passage.
+      - name: Rester actif
+        if: always() && github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/sync.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
