@@ -1,0 +1,66 @@
+/*
+VOICE   : un carnet d'écoute nocturne, net et chaleureux, comme une appli de stats bien finie.
+IDEA    : le podium d'un classement : trois grandes pochettes, puis la liste numérotée.
+PICTURE : les pochettes elles-mêmes, en grand pour le top 3.
+COLOUR  : fond nuit #0c0b10, surfaces #17151d, accent lavande #c9b8ff, texte crème #f4f1ea.
+TYPE    : Sora (titres) + Inter (texte). LAYOUT : classement à gauche, écoutes récentes à droite ; une colonne sous 900px.
+*/
+:root{--bg:#0c0b10;--surface:#17151d;--line:#26232f;--ink:#f4f1ea;--muted:#9c97a8;--accent:#c9b8ff;--accent-ink:#17121f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.page{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 64px}
+.head h1{font:700 clamp(32px,5vw,48px)/1.05 Sora,Inter,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+.sub{margin:0;color:var(--muted)}
+.sub a{color:var(--ink);font-weight:600;text-decoration-color:var(--accent);text-underline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;margin-top:28px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:12px 14px;min-height:44px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.chips{display:flex;gap:8px;padding:14px 0 6px}
+.scroll{overflow-x:auto;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.board{margin-top:18px;min-height:300px}
+.podium{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
+.podium-cover{position:relative;margin-bottom:10px}
+.podium-cover .cover{width:100% !important;height:auto !important;aspect-ratio:1}
+.podium-rank{position:absolute;left:8px;bottom:8px;background:var(--bg);color:var(--ink);font:700 15px/1 Sora,sans-serif;padding:6px 9px;border-radius:999px}
+.podium-card:first-child .podium-rank{background:var(--accent);color:var(--accent-ink)}
+.podium-card p{margin:0}
+.podium-card .name{font-weight:700;font-size:17px}
+.cover{display:block;object-fit:cover;background:var(--surface);flex:none}
+.cover-fallback{display:grid;place-items:center;background:linear-gradient(145deg,#2a2438,#1a1722);color:var(--accent);font-family:Sora,sans-serif;font-weight:700}
+.name,.artist{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{color:var(--muted);font-size:14px}
+.count{color:var(--muted);font-size:14px;white-space:nowrap}
+.podium-card .count{color:var(--accent);font-weight:600;margin-top:2px}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.rank{width:2.2em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.row-text{flex:1;display:flex;flex-direction:column}
+.row .count,.when{font-variant-numeric:tabular-nums;text-align:right;flex:none}
+.when{color:var(--muted);font-size:13px;white-space:nowrap}
+.side{background:var(--surface);border-radius:16px;padding:18px 18px 8px;position:sticky;top:20px}
+.side h2{font:600 18px/1.2 Sora,Inter,sans-serif;margin:0 0 10px}
+.recent .row:first-child{border-top:0}
+@media (max-width:900px){.side{position:static}}
+.muted{color:var(--muted);font-size:14px}
+.updated{margin-top:16px}
+.status{padding:48px 0;text-align:center}
+.status p{margin:0 0 8px}
+.retry{margin-top:10px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:600}
+.skeleton{height:300px;border-radius:12px;background:linear-gradient(90deg,var(--surface),#1f1c27,var(--surface));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
+@media (max-width:600px){
+  .podium-card .name{font-size:14px}
+  .podium-card .artist,.podium-card .count{font-size:13px}
+  .podium-rank{font-size:13px;padding:4px 7px}
+  .row .count{font-size:13px}
+}
