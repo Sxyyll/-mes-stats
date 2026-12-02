@@ -1,4 +1,4 @@
-import { fetchTop, fetchRecent, coverUrl, LBError, clearCache } from "./listenbrainz.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres, coverUrl, LBError, clearCache } from "./listenbrainz.js";
 
 const json = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 
@@ -13,7 +13,7 @@ test("fetchTop recordings calls the stats endpoint and normalizes items", async 
   ] } }));
   const res = await fetchTop("recordings", "this_month");
   expect(fetch.mock.calls[0][0]).toBe("https://api.listenbrainz.org/1/stats/user/Sayyll/recordings?range=this_month&count=100");
-  expect(res).toEqual({ status: "ok", lastUpdated: 1700, items: [
+  expect(res).toEqual({ status: "ok", lastUpdated: 1700, total: 1, items: [
     { rank: 1, name: "Supernova", artist: "aespa", count: 42, cover: "https://coverartarchive.org/release/abc/123-250.jpg" },
   ] });
 });
@@ -98,5 +98,64 @@ test("pending and error results are not cached", async () => {
 
 test("a response without payload gives an empty ok result", async () => {
   fetch.mockResolvedValue(json(200, {}));
-  expect(await fetchTop("artists", "this_year")).toEqual({ status: "ok", lastUpdated: undefined, items: [] });
+  expect(await fetchTop("artists", "this_year")).toEqual({ status: "ok", lastUpdated: undefined, total: 0, items: [] });
+});
+
+test("fetchTop exposes the total number of distinct entities", async () => {
+  fetch.mockResolvedValue(json(200, { payload: { total_recording_count: 413, recordings: [{ track_name: "Drama", artist_name: "aespa", listen_count: 2 }] } }));
+  expect((await fetchTop("recordings", "this_month")).total).toBe(413);
+});
+
+test("fetchTop total falls back to the item count", async () => {
+  fetch.mockResolvedValue(json(200, { payload: { artists: [{ artist_name: "Ado", listen_count: 1 }] } }));
+  expect((await fetchTop("artists", "this_month")).total).toBe(1);
+});
+
+describe("fetchClock", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test("sums every day per hour and shifts UTC hours to local time", async () => {
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-60); // Paris en hiver (UTC+1)
+    const hours = (h, n) => Array.from({ length: 24 }, (_, i) => ({ hour: i, listen_count: i === h ? n : 0 }));
+    fetch.mockResolvedValue(json(200, { payload: { daily_activity: { Monday: hours(23, 4), Tuesday: hours(23, 1), Friday: hours(8, 2) } } }));
+    const res = await fetchClock("this_month");
+    expect(fetch.mock.calls[0][0]).toBe("https://api.listenbrainz.org/1/stats/user/Sayyll/daily-activity?range=this_month");
+    expect(res.status).toBe("ok");
+    expect(res.hours).toHaveLength(24);
+    expect(res.hours[0]).toBe(5);
+    expect(res.hours[9]).toBe(2);
+    expect(res.total).toBe(7);
+  });
+
+  test("204 means pending", async () => {
+    fetch.mockResolvedValue(json(204, null));
+    expect(await fetchClock("this_week")).toEqual({ status: "pending" });
+  });
+});
+
+describe("fetchGenres", () => {
+  test("adds up hours per genre and sorts by listens", async () => {
+    fetch.mockResolvedValue(json(200, { payload: { genre_activity: [
+      { genre: "pop", hour: 1, listen_count: 3 },
+      { genre: "k-pop", hour: 1, listen_count: 5 },
+      { genre: "pop", hour: 2, listen_count: 1 },
+      { genre: "k-pop", hour: 3, listen_count: 4 },
+    ] } }));
+    const res = await fetchGenres("this_month");
+    expect(fetch.mock.calls[0][0]).toBe("https://api.listenbrainz.org/1/stats/user/Sayyll/genre-activity?range=this_month");
+    expect(res).toEqual({ status: "ok", genres: [{ name: "k-pop", count: 9 }, { name: "pop", count: 4 }] });
+  });
+
+  test("keeps the top 20 only", async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({ genre: `g${i}`, hour: 0, listen_count: i + 1 }));
+    fetch.mockResolvedValue(json(200, { payload: { genre_activity: rows } }));
+    const res = await fetchGenres("all_time");
+    expect(res.genres).toHaveLength(20);
+    expect(res.genres[0]).toEqual({ name: "g24", count: 25 });
+  });
+
+  test("204 means pending", async () => {
+    fetch.mockResolvedValue(json(204, null));
+    expect(await fetchGenres("this_week")).toEqual({ status: "pending" });
+  });
 });

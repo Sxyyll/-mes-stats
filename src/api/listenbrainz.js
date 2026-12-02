@@ -5,9 +5,9 @@ const cache = new Map();
 
 // Clé du tableau dans la réponse, et champ qui porte le nom, pour chaque onglet.
 const ENTITY = {
-  recordings: { key: "recordings", name: "track_name" },
-  artists: { key: "artists", name: "artist_name" },
-  "release-groups": { key: "release_groups", name: "release_group_name" },
+  recordings: { key: "recordings", name: "track_name", total: "total_recording_count" },
+  artists: { key: "artists", name: "artist_name", total: "total_artist_count" },
+  "release-groups": { key: "release_groups", name: "release_group_name", total: "total_release_group_count" },
 };
 
 export class LBError extends Error {
@@ -55,10 +55,12 @@ export async function fetchTop(entity, range, { signal } = {}) {
   const data = await getJson(url, signal);
   if (data === null) return { status: "pending" };
 
-  const rows = (data.payload && data.payload[def.key]) || [];
+  const payload = data.payload || {};
+  const rows = payload[def.key] || [];
   const value = {
     status: "ok",
-    lastUpdated: data.payload && data.payload.last_updated,
+    lastUpdated: payload.last_updated,
+    total: payload[def.total] ?? rows.length,
     items: rows.map((r, i) => ({
       rank: i + 1,
       name: r[def.name],
@@ -79,4 +81,36 @@ export async function fetchRecent({ signal } = {}) {
     const m = l.track_metadata || {};
     return { at: l.listened_at, track: m.track_name, artist: m.artist_name, cover: coverUrl(m.mbid_mapping) };
   });
+}
+
+function statsUrl(kind, range) {
+  return `${API_BASE}/stats/user/${encodeURIComponent(LB_USER)}/${kind}?range=${range}`;
+}
+
+// Écoutes par heure de la journée (somme de tous les jours), décalées de l'UTC vers l'heure du navigateur.
+export async function fetchClock(range, { signal } = {}) {
+  const data = await getJson(statsUrl("daily-activity", range), signal);
+  if (data === null) return { status: "pending" };
+  const shift = Math.round(-new Date().getTimezoneOffset() / 60);
+  const hours = Array(24).fill(0);
+  const days = (data.payload && data.payload.daily_activity) || {};
+  for (const day of Object.values(days)) {
+    for (const h of day || []) {
+      const local = (((h.hour + shift) % 24) + 24) % 24;
+      hours[local] += h.listen_count || 0;
+    }
+  }
+  return { status: "ok", hours, total: hours.reduce((a, b) => a + b, 0) };
+}
+
+export async function fetchGenres(range, { signal } = {}) {
+  const data = await getJson(statsUrl("genre-activity", range), signal);
+  if (data === null) return { status: "pending" };
+  const totals = new Map();
+  for (const g of (data.payload && data.payload.genre_activity) || []) {
+    if (!g.genre) continue;
+    totals.set(g.genre, (totals.get(g.genre) || 0) + (g.listen_count || 0));
+  }
+  const genres = [...totals].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 20);
+  return { status: "ok", genres };
 }
