@@ -8,19 +8,20 @@ Les données viennent de mon profil ListenBrainz (`Sayyll`), le site se met à j
 Tout passe par ListenBrainz : le site ne fait qu'afficher ce qui s'y trouve.
 
 - **Ton ancien historique YouTube Music** : sur listenbrainz.org, menu de ton profil → *Paramètres* → *Écoute d'importation*. Choisis **Audioscrobbler/Rockbox** et envoie le fichier `youtube-music-historique.log`.
-- **Spotify, à partir de maintenant** : *Paramètres* → *Services de connexion* → connecte Spotify avec l'option qui enregistre ton historique. Les nouvelles écoutes arrivent toutes seules.
-- **Ton ancien historique Spotify** (une seule fois) :
-  1. Sur spotify.com, va dans *Compte* → *Confidentialité*, coche **Historique de streaming étendu** et envoie la demande. Attention : ce n'est pas la case « Données de compte », qui ne contient que la dernière année. Spotify peut mettre jusqu'à 30 jours à t'envoyer un mail avec le fichier (un .zip).
-  2. Sur listenbrainz.org : *Paramètres* → *Écoute d'importation*, choisis le service **Spotify** et envoie le .zip tel quel, sans le décompresser.
-  3. Si la page te demande des dates, mets comme date de fin le jour où tu as connecté Spotify à ListenBrainz : après ce jour-là, tes écoutes y sont déjà, et elles seraient comptées deux fois. Si elle ne demande pas de dates, importe quand même : les éventuels doublons ne concernent que la période après la connexion.
-- **Ton ancien historique Apple Music** (une seule fois) :
-  1. Sur privacy.apple.com, connecte-toi, choisis *Obtenir une copie de vos données*, coche **Informations sur Apple Media Services** et envoie la demande. Apple peut mettre jusqu'à 7 jours.
-  2. ListenBrainz ne sait pas lire ce fichier : il faut d'abord le transformer en fichier .log, comme pour YouTube Music. L'outil pour ça sera ajouté dans `tools/` quand on aura le fichier sous les yeux, car son contenu change selon les comptes.
-  3. Ensuite, comme pour YouTube Music : *Écoute d'importation* → **Audioscrobbler/Rockbox** → le fichier .log.
+- **Ton historique Spotify et Apple Music** (une seule fois) : même chemin, **Audioscrobbler/Rockbox**, avec le fichier `statsfm-historique.log`. Il contient tout ce que stats.fm connaît de toi, Spotify et Apple Music : 273 753 écoutes, de juillet 2018 au 2 décembre 2026.
+  - **N'importe pas en plus** les fichiers demandés à Spotify (« historique de streaming étendu ») ou à Apple : ces écoutes sont déjà dans le fichier stats.fm, elles seraient comptées deux fois. Garde-les comme sauvegarde.
+- **Apple Music, à partir de maintenant (iPhone et ordi)** : le robot **Copie stats.fm** recopie toutes les heures tes nouvelles écoutes stats.fm dans ListenBrainz. Connecter Apple Music dans les *Services de connexion* de ListenBrainz ne suffit pas : ça sert seulement à écouter de la musique sur listenbrainz.org. Pour activer le robot, une seule fois :
+  1. Attends que l'import du fichier soit fait : sur ton profil ListenBrainz, le nombre d'écoutes passe d'environ 31 000 à environ 305 000.
+  2. Sur listenbrainz.org : *Paramètres*, copie ton **jeton utilisateur** (*User token*). C'est une clé secrète : ne la colle nulle part ailleurs qu'à l'étape suivante.
+  3. Sur GitHub, dans ton projet : *Settings* → *Secrets and variables* → *Actions* → **New repository secret**. Nom : `LISTENBRAINZ_TOKEN`, valeur : ton jeton, puis **Add secret**.
+  4. C'est tout. Pour vérifier : onglet *Actions* → **Copie stats.fm** ; chaque passage indique combien d'écoutes il a envoyées. **Run workflow** le lance tout de suite (et, après une longue panne, tu peux lui demander de revérifier plus de 30 jours).
+  - Ton profil stats.fm doit rester **public**.
+  - Les heures des écoutes Apple Music sont approximatives (stats.fm en range souvent plusieurs à la même minute) : les classements restent justes, l'horloge d'écoute un peu moins.
+  - Si GitHub met le robot en pause (bandeau dans l'onglet *Actions*), clique sur **Enable workflow**.
 - **YouTube Music, à partir de maintenant** :
   - sur ordinateur : l'extension **Web Scrobbler** (Chrome ou Firefox), connectée à ListenBrainz ;
   - sur Android : l'appli **Pano Scrobbler**, connectée à ListenBrainz.
-- **Apple Music, à partir de maintenant** : connecter Apple Music dans les *Services de connexion* de ListenBrainz **ne suffit pas**. Ça sert seulement à écouter de la musique sur le site listenbrainz.org ; ce que tu écoutes dans l'appli Apple Music n'est pas enregistré. Il faut une appli de scrobbling, qui dépend de l'appareil (Pano Scrobbler sur Android, une appli de scrobbling sur Mac). Sur iPhone, c'est plus limité.
+- **Spotify** : *Paramètres* → *Services de connexion* → Spotify enregistre les nouvelles écoutes Spotify. Tu n'écoutes plus Spotify : ça peut rester tel quel, ça ne crée pas de doublons.
 
 ListenBrainz recalcule les classements environ une fois par jour, mais des écoutes importées peuvent mettre jusqu'à deux semaines à apparaître dans les classements. En attendant, le site affiche « Tes stats sont en cours de calcul » : c'est normal.
 
@@ -51,7 +52,11 @@ npm install
 npm run dev        # le site, avec tes vraies données ListenBrainz
 npm run dev:mock   # le site avec des données d'exemple, sans internet
 npm test           # les tests
+node sync/run.js   # un passage du robot (il faut LISTENBRAINZ_TOKEN=… devant)
+node sync/make-log.js statsfm-historique.log   # refaire le fichier d'historique stats.fm
 ```
+
+Si tu refais le fichier d'historique, recopie la ligne `SYNC_SINCE` qu'il affiche dans `sync/config.js` : c'est la limite entre le fichier et le robot.
 
 ## Plus tard : l'intégrer au site aespa
 
