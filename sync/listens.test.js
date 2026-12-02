@@ -31,6 +31,12 @@ test("toListen returns null when no artist name is known", () => {
   expect(toListen({ ...stream, artistIds: [] }, names)).toBeNull();
 });
 
+test("toListen returns null without a title (ListenBrainz would refuse the whole batch)", () => {
+  expect(toListen({ ...stream, trackName: "" }, names)).toBeNull();
+  expect(toListen({ ...stream, trackName: "  " }, names)).toBeNull();
+  expect(toListen({ ...stream, trackName: null }, names)).toBeNull();
+});
+
 test("toListen leaves the album empty when unknown", () => {
   expect(toListen({ ...stream, albumId: 42 }, names).album).toBe("");
 });

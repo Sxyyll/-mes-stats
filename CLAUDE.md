@@ -12,7 +12,7 @@ Site perso façon **stats.fm** pour **Sayyll** (ListenBrainz : `Sayyll`, GitHub 
 npm install
 npm run dev        # vraies données
 npm run dev:mock   # données d'exemple hors ligne (VITE_MOCK remplace fetch, cf. src/api/mockFetch.js)
-npm test           # vitest (73 tests)
+npm test           # vitest (74 tests)
 node sync/make-log.js sortie.log   # historique stats.fm → .log (NODE_USE_ENV_PROXY=1 dans le conteneur Claude)
 LISTENBRAINZ_TOKEN=… node sync/run.js   # un passage du robot
 npm run build

@@ -1,10 +1,10 @@
 // Conversion d'une écoute stats.fm en écoute ListenBrainz, et retrait des doublons.
 
 // Une écoute stats.fm → { listenedAt (début, secondes UTC), artists, artist, title, album, durationMs, streamId }.
-// null si aucun nom d'artiste n'est connu.
+// null si aucun nom d'artiste n'est connu ou s'il n'y a pas de titre (ListenBrainz refuserait l'envoi).
 export function toListen(stream, names) {
   const artists = (stream.artistIds || []).map((id) => names.artists.get(id)).filter(Boolean);
-  if (!artists.length) return null;
+  if (!artists.length || !String(stream.trackName ?? "").trim()) return null;
   return {
     listenedAt: Math.round((Date.parse(stream.endTime) - stream.playedMs) / 1000),
     artists,
