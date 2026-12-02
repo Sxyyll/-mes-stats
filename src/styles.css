@@ -1,68 +1,85 @@
 /*
-VOICE   : un carnet d'écoute nocturne, net et chaleureux, comme une appli de stats bien finie.
-IDEA    : le podium d'un classement : trois grandes pochettes, puis la liste numérotée.
-PICTURE : les pochettes elles-mêmes, en grand pour le top 3.
-COLOUR  : fond nuit #0c0b10, surfaces #17151d, accent lavande #c9b8ff, texte crème #f4f1ea.
-TYPE    : Sora (titres) + Inter (texte). LAYOUT : classement à gauche, écoutes récentes à droite ; une colonne sous 900px.
+VOICE   : l'appli de stats musicale, sombre et dense, comme stats.fm.
+IDEA    : un mur de pochettes rangées par classement, défilant en rangées.
+PICTURE : les pochettes et la rosace de l'horloge d'écoute.
+COLOUR  : fond #1e1f23, surfaces #2a2b31, texte blanc, sous-titres et graphiques menthe #3ee4a1.
+TYPE    : Sora très gras pour les titres et chiffres, Inter pour le texte. LAYOUT : une colonne de sections empilées, max 1100px.
 */
-:root{--bg:#0c0b10;--surface:#17151d;--line:#26232f;--ink:#f4f1ea;--muted:#9c97a8;--accent:#c9b8ff;--accent-ink:#17121f;color-scheme:dark}
+:root{--bg:#1e1f23;--surface:#2a2b31;--surface-2:#34353c;--line:#3a3b42;--ink:#fff;--muted:#a3a3ad;--mint:#3ee4a1;--mint-ink:#0c2a1e;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 a{color:inherit}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.page{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 64px}
-.head h1{font:700 clamp(32px,5vw,48px)/1.05 Sora,Inter,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.page{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,40px) max(4vw,16px) 64px}
+
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.head h1{font:800 clamp(30px,5vw,44px)/1.05 Sora,Inter,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
 .sub{margin:0;color:var(--muted)}
-.sub a{color:var(--ink);font-weight:600;text-decoration-color:var(--accent);text-underline-offset:3px}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;margin-top:28px;align-items:start}
-@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
-.tab{background:none;border:0;padding:12px 14px;min-height:44px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
-.chips{display:flex;gap:8px;padding:14px 0 6px}
-.scroll{overflow-x:auto;scrollbar-width:none}
-.scroll::-webkit-scrollbar{display:none}
-.chip{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.board{margin-top:18px;min-height:300px}
-.podium{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
-.podium-cover{position:relative;margin-bottom:10px}
-.podium-cover .cover{width:100% !important;height:auto !important;aspect-ratio:1}
-.podium-rank{position:absolute;left:8px;bottom:8px;background:var(--bg);color:var(--ink);font:700 15px/1 Sora,sans-serif;padding:6px 9px;border-radius:999px}
-.podium-card:first-child .podium-rank{background:var(--accent);color:var(--accent-ink)}
-.podium-card p{margin:0}
-.podium-card .name{font-weight:700;font-size:17px}
+.sub a{color:var(--ink);font-weight:700;text-decoration-color:var(--mint);text-underline-offset:3px}
+.period select{appearance:none;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center/10px;border:1px solid var(--line);border-radius:8px;padding:10px 36px 10px 14px;min-height:44px;font-size:16px;font-weight:600;min-width:180px}
+
+.tiles{list-style:none;margin:28px 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px;max-width:720px}
+.tiles strong{display:block;font:800 clamp(22px,3vw,28px)/1.1 Sora,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tiles span{color:var(--ink);font-size:14px;font-weight:600}
+@media (max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sec{margin-top:40px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.sec h2{font:800 clamp(20px,2.6vw,24px)/1.15 Sora,Inter,sans-serif;margin:0;letter-spacing:-.01em}
+.sec-sub{margin:4px 0 0;color:var(--mint);font-size:13px;font-weight:600}
+.sec-actions{display:flex;gap:8px;flex:none}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:20px;line-height:1}
+.icon-btn:hover{background:var(--surface-2)}
+.icon-btn svg{width:16px;height:16px}
+.icon-btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+.cards{list-style:none;margin:0;padding:0 0 10px;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.cards.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));overflow:visible;gap:24px 18px}
+.card{flex:0 0 150px;scroll-snap-align:start}
+.cards.grid .card{flex:none}
+.card .cover{width:100% !important;height:auto !important;aspect-ratio:1;border-radius:4px !important}
+.cards.round .card .cover{border-radius:50% !important}
+.card-title{margin:10px 0 2px;font-weight:700;font-size:14px;display:flex;gap:4px;white-space:nowrap}
+.cards.round .card-title,.cards.round .card-meta{justify-content:center;text-align:center}
+.card-rank{flex:none}
+.card-name{overflow:hidden;text-overflow:ellipsis}
+.card-meta{margin:0;color:var(--muted);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:600px){.card{flex-basis:128px}.cards{gap:14px}}
+
 .cover{display:block;object-fit:cover;background:var(--surface);flex:none}
-.cover-fallback{display:grid;place-items:center;background:linear-gradient(145deg,#2a2438,#1a1722);color:var(--accent);font-family:Sora,sans-serif;font-weight:700}
-.name,.artist{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.artist{color:var(--muted);font-size:14px}
-.count{color:var(--muted);font-size:14px;white-space:nowrap}
-.podium-card .count{color:var(--accent);font-weight:600;margin-top:2px}
+.cover-fallback{display:grid;place-items:center;background:linear-gradient(145deg,#33343c,#25262b);color:var(--mint);font-family:Sora,sans-serif;font-weight:800}
+
+.genres{list-style:none;margin:0;padding:0 0 8px;display:flex;gap:8px}
+.genre{flex:none;background:var(--surface);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;white-space:nowrap}
+.scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+
+.clock{margin:0;max-width:420px}
+.clock svg{display:block;width:100%;height:auto}
+.clock-line{stroke:#5a5b63;stroke-width:1}
+.clock-bar{fill:var(--mint)}
+.clock-dot{fill:var(--ink)}
+.clock-label{fill:var(--muted);font:600 11px Inter,sans-serif}
+.clock figcaption{text-align:center;color:var(--muted);font-size:13px;margin-top:4px}
+
 .rows{list-style:none;margin:0;padding:0}
 .row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-.rank{width:2.2em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.row:first-child{border-top:0}
 .row-text{flex:1;display:flex;flex-direction:column}
-.row .count,.when{font-variant-numeric:tabular-nums;text-align:right;flex:none}
-.when{color:var(--muted);font-size:13px;white-space:nowrap}
-.side{background:var(--surface);border-radius:16px;padding:18px 18px 8px;position:sticky;top:20px}
-.side h2{font:600 18px/1.2 Sora,Inter,sans-serif;margin:0 0 10px}
-.recent .row:first-child{border-top:0}
-@media (max-width:900px){.side{position:static}}
+.name,.artist{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{font-weight:600}
+.artist{color:var(--muted);font-size:13px}
+.when{color:var(--muted);font-size:13px;white-space:nowrap;flex:none;text-align:right}
+
 .muted{color:var(--muted);font-size:14px}
-.updated{margin-top:16px}
-.status{padding:48px 0;text-align:center}
+.updated{margin-top:40px}
+.status{padding:16px 0}
 .status p{margin:0 0 8px}
-.retry{margin-top:10px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:600}
+.retry{margin-top:6px;background:var(--mint);color:var(--mint-ink);border:0;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:700}
 .retry.small{margin:4px 0 12px;padding:8px 16px;min-height:40px;font-size:14px}
-.skeleton{height:300px;border-radius:12px;background:linear-gradient(90deg,var(--surface),#1f1c27,var(--surface));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+.skeleton{border-radius:8px;background:linear-gradient(90deg,var(--surface),#33343b,var(--surface));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.retry.small{margin:4px 0 12px;padding:8px 16px;min-height:40px;font-size:14px}
-.skeleton{animation:none}}
-@media (max-width:600px){
-  .podium-card .name{font-size:14px}
-  .podium-card .artist,.podium-card .count{font-size:13px}
-  .podium-rank{font-size:13px;padding:4px 7px}
-  .row .count{font-size:13px}
-}
+@media (prefers-reduced-motion:reduce){.skeleton{animation:none}.cards{scroll-behavior:auto}}

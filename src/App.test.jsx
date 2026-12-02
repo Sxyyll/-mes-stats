@@ -1,118 +1,160 @@
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import App from "./App.jsx";
-import { fetchTop, fetchRecent, LBError } from "./api/listenbrainz.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres, LBError } from "./api/listenbrainz.js";
 
 vi.mock("./api/listenbrainz.js", async (orig) => {
   const real = await orig();
-  return { ...real, fetchTop: vi.fn(), fetchRecent: vi.fn() };
+  return { ...real, fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn() };
 });
 
-const ok = (items) => ({ status: "ok", lastUpdated: 1700000000, items });
-const item = (rank, name, count = 10, artist = "aespa") => ({ rank, name, artist, count, cover: null });
+const ok = (items, total = items.length) => ({ status: "ok", lastUpdated: 1700000000, total, items });
+const item = (rank, name, count = 10, artist = "aespa", cover = null) => ({ rank, name, artist, count, cover });
+const hours = (total) => Array.from({ length: 24 }, (_, i) => (i === 0 ? total : 0));
+
+function defaults({ tracks = ok([item(1, "Supernova", 42)], 413), artists = ok([item(1, "aespa", 641, null)], 161), albums = ok([item(1, "Armageddon", 47, "aespa", "https://c/arma.jpg")], 264) } = {}) {
+  fetchTop.mockImplementation((entity) => Promise.resolve({ recordings: tracks, artists, "release-groups": albums }[entity]));
+  fetchClock.mockResolvedValue({ status: "ok", hours: hours(1257), total: 1257 });
+  fetchGenres.mockResolvedValue({ status: "ok", genres: [{ name: "k-pop", count: 900 }, { name: "pop", count: 300 }] });
+  fetchRecent.mockResolvedValue([]);
+}
+
+const section = (title) => screen.getByRole("heading", { name: title }).closest("section");
 
 beforeEach(() => {
-  fetchTop.mockReset();
-  fetchRecent.mockReset();
-  fetchRecent.mockResolvedValue([]);
+  [fetchTop, fetchRecent, fetchClock, fetchGenres].forEach((f) => f.mockReset());
 });
 
-test("opens on Titres for this month", async () => {
-  fetchTop.mockResolvedValue(ok([item(1, "Supernova", 42)]));
+test("loads every section for this month by default", async () => {
+  defaults();
   render(<App />);
   expect(await screen.findByText("Supernova")).toBeInTheDocument();
-  expect(fetchTop).toHaveBeenCalledWith("recordings", "this_month", expect.anything());
-  expect(screen.getByRole("tab", { name: "Titres" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByRole("button", { name: "Ce mois-ci" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("combobox", { name: "Période" })).toHaveValue("this_month");
+  for (const e of ["recordings", "artists", "release-groups"]) expect(fetchTop).toHaveBeenCalledWith(e, "this_month", expect.anything());
+  expect(fetchClock).toHaveBeenCalledWith("this_month", expect.anything());
+  expect(fetchGenres).toHaveBeenCalledWith("this_month", expect.anything());
 });
 
-test("switching to Artistes and 6 mois fetches artists for half_yearly", async () => {
-  fetchTop.mockResolvedValue(ok([item(1, "aespa", 5, null)]));
+test("changing the period refetches every section for that range", async () => {
+  defaults();
   render(<App />);
-  fireEvent.click(screen.getByRole("tab", { name: "Artistes" }));
-  fireEvent.click(screen.getByRole("button", { name: "6 mois" }));
-  await waitFor(() => expect(fetchTop).toHaveBeenCalledWith("artists", "half_yearly", expect.anything()));
-  expect(fetchTop).toHaveBeenCalledWith("release-groups", "half_yearly", expect.anything());
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "half_yearly" } });
+  await screen.findByText("Supernova");
+  expect(fetchTop).toHaveBeenCalledWith("artists", "half_yearly", expect.anything());
+  expect(fetchClock).toHaveBeenCalledWith("half_yearly", expect.anything());
+  expect(fetchGenres).toHaveBeenCalledWith("half_yearly", expect.anything());
+  expect(screen.getByText("Tes titres les plus écoutés ces 6 derniers mois")).toBeInTheDocument();
 });
 
-test("pending stats show the computing message", async () => {
-  fetchTop.mockResolvedValue({ status: "pending" });
+test("tiles show listens and distinct tracks, artists and albums", async () => {
+  defaults();
   render(<App />);
-  expect(await screen.findByText("Tes stats sont en cours de calcul par ListenBrainz. Après un import, ça peut prendre jusqu'à deux semaines.")).toBeInTheDocument();
+  const tiles = await screen.findByRole("list", { name: "Chiffres" });
+  expect(await within(tiles).findByText(/1\s257/)).toBeInTheDocument();
+  expect(within(tiles).getByText("écoutes")).toBeInTheDocument();
+  expect(within(tiles).getByText("413")).toBeInTheDocument();
+  expect(within(tiles).getByText("titres différents")).toBeInTheDocument();
+  expect(within(tiles).getByText("161")).toBeInTheDocument();
+  expect(within(tiles).getByText("264")).toBeInTheDocument();
 });
 
-test("a network error offers a retry that fetches again", async () => {
-  fetchTop.mockRejectedValueOnce(new LBError("network")).mockResolvedValue(ok([item(1, "Drama")]));
+test("a period with no listens shows zeros, never NaN", async () => {
+  defaults({ tracks: ok([], 0), artists: ok([], 0), albums: ok([], 0) });
+  fetchClock.mockResolvedValue({ status: "ok", hours: hours(0), total: 0 });
   render(<App />);
-  expect(await screen.findByText("Impossible de joindre ListenBrainz")).toBeInTheDocument();
-  const calls = fetchTop.mock.calls.length;
-  fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-  expect(await screen.findByText("Drama")).toBeInTheDocument();
-  expect(fetchTop.mock.calls.length).toBeGreaterThan(calls);
+  expect((await screen.findAllByText("Aucune écoute sur cette période.")).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/NaN/)).toBeNull();
+  expect(within(screen.getByRole("list", { name: "Chiffres" })).getAllByText("0").length).toBe(4);
 });
 
-test("an unknown profile says so", async () => {
-  fetchTop.mockRejectedValue(new LBError("notfound"));
+test("genres show as chips", async () => {
+  defaults();
   render(<App />);
-  expect(await screen.findByText("Profil ListenBrainz introuvable : Sayyll")).toBeInTheDocument();
+  expect(await screen.findByText("k-pop")).toBeInTheDocument();
+  expect(screen.getByText("pop")).toBeInTheDocument();
+});
+
+test("the listening clock draws 24 hours", async () => {
+  defaults();
+  render(<App />);
+  const clock = await screen.findByRole("img", { name: /Horloge d'écoute/ });
+  expect(clock.querySelectorAll("[data-hour]")).toHaveLength(24);
+});
+
+test("a pending section shows its note while the others render", async () => {
+  defaults();
+  fetchGenres.mockResolvedValue({ status: "pending" });
+  render(<App />);
+  expect(await screen.findByText("Supernova")).toBeInTheDocument();
+  expect(within(section("Top genres")).getByText(/en cours de calcul/)).toBeInTheDocument();
+});
+
+test("a failing section can be retried on its own", async () => {
+  defaults();
+  fetchGenres.mockRejectedValueOnce(new LBError("network"));
+  render(<App />);
+  const retry = await within(section("Top genres")).findByRole("button", { name: "Réessayer" });
+  fireEvent.click(retry);
+  expect(await screen.findByText("k-pop")).toBeInTheDocument();
+  expect(fetchGenres).toHaveBeenCalledTimes(2);
+  expect(fetchTop.mock.calls.filter((c) => c[0] === "recordings")).toHaveLength(1);
+});
+
+test("the grid button switches a carousel to show everything", async () => {
+  defaults();
+  render(<App />);
+  await screen.findByText("Supernova");
+  const tracks = section("Top titres");
+  const btn = within(tracks).getByRole("button", { name: "Tout afficher" });
+  expect(btn).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(btn);
+  expect(btn).toHaveAttribute("aria-pressed", "true");
+  expect(within(tracks).getByRole("list")).toHaveClass("grid");
+});
+
+test("artists are illustrated with their best album cover", async () => {
+  defaults();
+  render(<App />);
+  await screen.findByText("Supernova");
+  await screen.findByText("Armageddon");
+  const img = within(section("Top artistes")).getByRole("listitem").querySelector("img");
+  expect(img).toHaveAttribute("src", "https://c/arma.jpg");
 });
 
 test("a slow older response never replaces a newer one", async () => {
+  defaults();
   let resolveOld;
-  fetchTop.mockImplementationOnce(() => new Promise((r) => { resolveOld = r; }));
-  fetchTop.mockResolvedValue(ok([item(1, "Nouveau")]));
+  fetchTop.mockImplementation((entity, range) => {
+    if (entity === "recordings" && range === "this_month") return new Promise((r) => { resolveOld = r; });
+    return Promise.resolve(entity === "recordings" ? ok([item(1, "Nouveau")]) : ok([]));
+  });
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Cette année" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "this_year" } });
   expect(await screen.findByText("Nouveau")).toBeInTheDocument();
   await act(async () => resolveOld(ok([item(1, "Ancien")])));
   expect(screen.queryByText("Ancien")).toBeNull();
-  expect(screen.getByText("Nouveau")).toBeInTheDocument();
 });
 
-test("long titles keep their full text in the title attribute", async () => {
-  const long = "240629 에스파 카리나 솔로무대 - 'UP' 직캠 Aespa Karina FANCAM @2024 aespa LIVE TOUR SYNK : PARALLEL LINE 콘서트 encore";
-  fetchTop.mockResolvedValue(ok([item(1, long)]));
+test("long titles keep their full text and counts use French plurals", async () => {
+  const long = "240629 에스파 카리나 솔로무대 - 'UP' 직캠 Aespa Karina FANCAM @2024 aespa LIVE TOUR SYNK : PARALLEL LINE";
+  defaults({ tracks: ok([item(1, long, 1234), item(2, "B", 1)]) });
   render(<App />);
-  const el = await screen.findByText(long);
-  expect(el).toHaveAttribute("title", long);
-});
-
-test("counts use French singular and plural", async () => {
-  fetchTop.mockResolvedValue(ok([item(1, "A", 42), item(2, "B", 1), item(3, "C", 2), item(4, "D", 1234)]));
-  render(<App />);
-  expect(await screen.findByText("42 écoutes")).toBeInTheDocument();
-  expect(screen.getByText("1 écoute")).toBeInTheDocument();
+  expect(await screen.findByTitle(long)).toBeInTheDocument();
   expect(screen.getByText(/1\s234 écoutes/)).toBeInTheDocument();
+  expect(screen.getByText(/^1 écoute/)).toBeInTheDocument();
 });
 
 test("recent listens are listed", async () => {
-  fetchTop.mockResolvedValue(ok([]));
+  defaults();
   fetchRecent.mockResolvedValue([{ at: Math.floor(Date.now() / 1000) - 300, track: "Whiplash", artist: "aespa", cover: null }]);
   render(<App />);
   expect(await screen.findByText("Whiplash")).toBeInTheDocument();
   expect(screen.getByText("il y a 5 minutes")).toBeInTheDocument();
 });
 
-test("an empty period says there is nothing yet", async () => {
-  fetchTop.mockResolvedValue(ok([]));
+test("an unknown profile shows one clear message", async () => {
+  defaults();
+  fetchTop.mockRejectedValue(new LBError("notfound"));
   render(<App />);
-  expect(await screen.findByText("Aucune écoute sur cette période.")).toBeInTheDocument();
-});
-
-test("Réessayer also reloads recent listens that failed", async () => {
-  fetchTop.mockRejectedValueOnce(new LBError("network")).mockResolvedValue(ok([item(1, "Drama")]));
-  fetchRecent.mockRejectedValueOnce(new LBError("network")).mockResolvedValue([{ at: Math.floor(Date.now() / 1000) - 60, track: "Whiplash", artist: "aespa", cover: null }]);
-  render(<App />);
-  expect(await screen.findByText("Écoutes récentes indisponibles pour le moment.")).toBeInTheDocument();
-  fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }));
-  expect(await screen.findByText("Whiplash")).toBeInTheDocument();
-});
-
-test("failed recent listens can be retried on their own", async () => {
-  fetchTop.mockResolvedValue(ok([item(1, "Drama")]));
-  fetchRecent.mockRejectedValueOnce(new LBError("http")).mockResolvedValue([{ at: Math.floor(Date.now() / 1000) - 60, track: "Whiplash", artist: "aespa", cover: null }]);
-  render(<App />);
-  expect(await screen.findByText("Écoutes récentes indisponibles pour le moment.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Réessayer les écoutes récentes" }));
-  expect(await screen.findByText("Whiplash")).toBeInTheDocument();
-  expect(fetchTop).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText("Profil ListenBrainz introuvable : Sayyll")).toBeInTheDocument();
+  expect(screen.getAllByText(/Profil ListenBrainz introuvable/)).toHaveLength(1);
 });

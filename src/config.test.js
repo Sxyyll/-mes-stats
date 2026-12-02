@@ -15,3 +15,7 @@ test("has Titres, Artistes, Albums tabs mapped to ListenBrainz entities", () => 
   expect(TABS.map((t) => t.label)).toEqual(["Titres", "Artistes", "Albums"]);
   expect(TABS.map((t) => t.id)).toEqual(["recordings", "artists", "release-groups"]);
 });
+
+test("each range has a phrase for section subtitles", () => {
+  expect(RANGES.map((r) => r.phrase)).toEqual(["cette semaine", "ce mois-ci", "ces 3 derniers mois", "ces 6 derniers mois", "cette année", "depuis toujours"]);
+});

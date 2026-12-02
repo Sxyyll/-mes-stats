@@ -1,92 +1,84 @@
-import { useEffect, useState } from "react";
-import { LB_USER, RANGES, DEFAULT_RANGE, TABS } from "./config.js";
-import { fetchTop, fetchRecent } from "./api/listenbrainz.js";
+import { useMemo, useState } from "react";
+import { LB_USER, RANGES, DEFAULT_RANGE } from "./config.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/listenbrainz.js";
+import { useStat } from "./hooks/useStat.js";
 import { artistCoverMap } from "./lib/artwork.js";
 import { day } from "./lib/format.js";
-import TopList from "./components/TopList.jsx";
+import Section, { SectionBody } from "./components/Section.jsx";
+import Carousel from "./components/Carousel.jsx";
+import StatTiles from "./components/StatTiles.jsx";
+import GenreChips from "./components/GenreChips.jsx";
+import ListeningClock from "./components/ListeningClock.jsx";
 import RecentList from "./components/RecentList.jsx";
 import StatusMessage from "./components/StatusMessage.jsx";
 
 export default function App() {
-  const [tab, setTab] = useState("recordings");
   const [range, setRange] = useState(DEFAULT_RANGE);
-  const [attempt, setAttempt] = useState(0);
-  const [top, setTop] = useState({ state: "loading" });
-  const [coverMap, setCoverMap] = useState(null);
-  const [recent, setRecent] = useState({ listens: null, error: false });
-  const [recentAttempt, setRecentAttempt] = useState(0);
+  const phrase = RANGES.find((r) => r.id === range).phrase;
 
-  useEffect(() => {
-    const ctrl = new AbortController();
-    setTop({ state: "loading" });
-    setCoverMap(null);
-    fetchTop(tab, range, { signal: ctrl.signal })
-      .then((res) => {
-        if (ctrl.signal.aborted) return;
-        if (res.status === "pending") setTop({ state: "pending" });
-        else setTop({ state: res.items.length ? "ok" : "empty", items: res.items, lastUpdated: res.lastUpdated });
-      })
-      .catch((e) => {
-        if (ctrl.signal.aborted || e.name === "AbortError") return;
-        setTop({ state: e.kind || "http" });
-      });
-    if (tab === "artists") {
-      fetchTop("release-groups", range, { signal: ctrl.signal })
-        .then((res) => !ctrl.signal.aborted && res.status === "ok" && setCoverMap(artistCoverMap(res.items)))
-        .catch(() => {});
-    }
-    return () => ctrl.abort();
-  }, [tab, range, attempt]);
+  const tracks = useStat((signal) => fetchTop("recordings", range, { signal }), [range]);
+  const artists = useStat((signal) => fetchTop("artists", range, { signal }), [range]);
+  const albums = useStat((signal) => fetchTop("release-groups", range, { signal }), [range]);
+  const clock = useStat((signal) => fetchClock(range, { signal }), [range]);
+  const genres = useStat((signal) => fetchGenres(range, { signal }), [range]);
+  const recent = useStat((signal) => fetchRecent({ signal }), []);
 
-  useEffect(() => {
-    const ctrl = new AbortController();
-    setRecent({ listens: null, error: false });
-    fetchRecent({ signal: ctrl.signal })
-      .then((listens) => !ctrl.signal.aborted && setRecent({ listens, error: false }))
-      .catch((e) => !ctrl.signal.aborted && e.name !== "AbortError" && setRecent({ listens: null, error: true }));
-    return () => ctrl.abort();
-  }, [attempt, recentAttempt]);
+  const coverMap = useMemo(() => (albums.state === "ok" ? artistCoverMap(albums.data.items) : null), [albums.state, albums.data]);
+  const updated = tracks.state === "ok" && tracks.data.lastUpdated;
 
   return (
     <div className="page">
       <header className="head">
-        <h1>Mes stats</h1>
-        <p className="sub">
-          <a href={`https://listenbrainz.org/user/${encodeURIComponent(LB_USER)}/`}>{LB_USER}</a>
-          <span> · YouTube Music, Spotify et Apple Music</span>
-        </p>
+        <div>
+          <h1>Mes stats</h1>
+          <p className="sub">
+            <a href={`https://listenbrainz.org/user/${encodeURIComponent(LB_USER)}/`}>{LB_USER}</a>
+            <span> · YouTube Music, Spotify et Apple Music</span>
+          </p>
+        </div>
+        <label className="period">
+          <span className="visually-hidden">Période</span>
+          <select aria-label="Période" value={range} onChange={(e) => setRange(e.target.value)}>
+            {RANGES.map((r) => (
+              <option key={r.id} value={r.id}>{r.label}</option>
+            ))}
+          </select>
+        </label>
       </header>
 
-      <div className="layout">
-        <main className="main">
-          <div className="tabs" role="tablist" aria-label="Classement">
-            {TABS.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="chips scroll" aria-label="Période">
-            {RANGES.map((r) => (
-              <button key={r.id} type="button" aria-pressed={range === r.id} className="chip" onClick={() => setRange(r.id)}>
-                {r.label}
-              </button>
-            ))}
-          </div>
+      {tracks.state === "notfound" ? (
+        <StatusMessage kind="notfound" />
+      ) : (
+        <>
+          <StatTiles clock={clock} tracks={tracks} artists={artists} albums={albums} />
 
-          <section className="board" aria-live="polite">
-            {top.state === "loading" && <div className="skeleton" aria-label="Chargement" />}
-            {top.state === "ok" && <TopList items={top.items} tab={tab} coverMap={coverMap} />}
-            {!["loading", "ok"].includes(top.state) && <StatusMessage kind={top.state} onRetry={() => setAttempt((n) => n + 1)} />}
-            {top.state === "ok" && top.lastUpdated && <p className="muted updated">Classement calculé le {day(top.lastUpdated)}</p>}
-          </section>
-        </main>
+          <Section title="Top genres" subtitle={`Tes genres les plus écoutés ${phrase}`}>
+            <SectionBody stat={genres} isEmpty={(d) => !d.genres.length} skeletonHeight={40}>
+              {(d) => <GenreChips genres={d.genres} />}
+            </SectionBody>
+          </Section>
 
-        <aside className="side">
-          <h2>Écoutes récentes</h2>
-          <RecentList listens={recent.listens} error={recent.error} onRetry={() => setRecentAttempt((n) => n + 1)} />
-        </aside>
-      </div>
+          <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} />
+          <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} />
+          <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} />
+
+          <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
+            <SectionBody stat={clock} skeletonHeight={300}>
+              {(d) => <ListeningClock hours={d.hours} />}
+            </SectionBody>
+          </Section>
+
+          <Section title="Écoutes récentes" subtitle="Tes derniers titres écoutés">
+            <RecentList
+              listens={recent.state === "ok" ? recent.data : null}
+              error={!["loading", "ok"].includes(recent.state)}
+              onRetry={recent.retry}
+            />
+          </Section>
+
+          {updated && <p className="muted updated">Classements calculés par ListenBrainz le {day(updated)}</p>}
+        </>
+      )}
     </div>
   );
 }
