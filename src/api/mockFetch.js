@@ -54,15 +54,21 @@ export function mockDataset(now = Math.floor(Date.now() / 1000)) {
     listens.push([now - 200 - i * 210, ti]);
   });
   listens.sort((a, b) => a[0] - b[0]);
+  // Plateformes : Spotify 60 %, Apple Music 25 %, YouTube Music 15 %.
+  const p = listens.map(() => {
+    const r = rand();
+    return r < 0.6 ? "s" : r < 0.85 ? "a" : "y";
+  });
 
   return {
-    v: 1,
+    v: 2,
     cutoff: now,
     artists,
     albums,
     tracks,
     t: listens.map(([at], i) => (i ? at - listens[i - 1][0] : at)),
     k: listens.map(([, ti]) => ti),
+    p: p.join(""),
   };
 }
 

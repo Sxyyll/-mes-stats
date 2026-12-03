@@ -1,6 +1,7 @@
 // Toutes les écoutes en mémoire : le fichier refait à chaque mise en ligne (public/data/listens.json,
 // voir sync/dataset.js), plus les écoutes que stats.fm a enregistrées depuis.
 import { fetchStreams, fetchCatalog } from "../../sync/statsfm.js";
+import { platformOf } from "../../sync/platforms.js";
 import { STATSFM_USER } from "../config.js";
 
 export function decode(json) {
@@ -11,6 +12,7 @@ export function decode(json) {
     tracks: [],
     at: [],
     track: [],
+    platform: [], // s Spotify, a Apple Music, y YouTube Music ("" : fichier v1, inconnue)
     sfArtist: new Map(),
     sfAlbum: new Map(),
     sfTrack: new Map(),
@@ -27,11 +29,13 @@ export function decode(json) {
     ds.tracks.push({ title, artists, album });
     if (sf) ds.sfTrack.set(sf, i);
   });
+  const letters = json.p || "";
   let at = 0;
   json.t.forEach((gap, i) => {
     at = i ? at + gap : gap;
     ds.at.push(at);
     ds.track.push(json.k[i]);
+    ds.platform.push(letters[i] || "");
   });
   return ds;
 }
@@ -75,8 +79,32 @@ export function addLive(ds, streams, catalog) {
     while (i > 0 && ds.at[i - 1] > at) i--;
     ds.at.splice(i, 0, at);
     ds.track.splice(i, 0, ti);
+    ds.platform.splice(i, 0, platformOf(s));
   }
   return ds;
+}
+
+// Les écoutes d'une seule plateforme (« all » : toutes), avec les mêmes titres, artistes et albums.
+// Chaque vue est calculée une fois, et refaite si des écoutes ont été ajoutées.
+const views = new WeakMap();
+export function platformView(ds, platform = "all") {
+  if (platform === "all") return ds;
+  let cache = views.get(ds);
+  if (!cache || cache.listens !== ds.at.length) {
+    cache = { listens: ds.at.length, byPlatform: new Map() };
+    views.set(ds, cache);
+  }
+  if (!cache.byPlatform.has(platform)) {
+    const at = [];
+    const track = [];
+    for (let i = 0; i < ds.at.length; i++) {
+      if (ds.platform?.[i] !== platform) continue;
+      at.push(ds.at[i]);
+      track.push(ds.track[i]);
+    }
+    cache.byPlatform.set(platform, { ...ds, at, track, platform: at.map(() => platform), whole: ds });
+  }
+  return cache.byPlatform.get(platform);
 }
 
 function failure(message) {

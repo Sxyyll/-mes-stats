@@ -82,7 +82,9 @@ export function top(ds, entity, from) {
       return { kind: "album", id: bi, name: al.name, artist: al.artist >= 0 ? ds.artists[al.artist].name : null, cover: al.image || null };
     });
   }
-  return { status: "ok", lastUpdated: ds.at.length ? ds.at[ds.at.length - 1] : null, total: counts.size, items };
+  // Date du bas de page : dernière écoute toutes plateformes, même dans une vue filtrée.
+  const all = ds.whole || ds;
+  return { status: "ok", lastUpdated: all.at.length ? all.at[all.at.length - 1] : null, total: counts.size, items };
 }
 
 export function clock(ds, from) {

@@ -18,7 +18,8 @@ const GROUPS = [
   ["albums", "album"],
 ];
 
-// Noms simplifiés et nombre d'écoutes depuis toujours, calculés une fois par jeu de données.
+// Noms simplifiés et nombre d'écoutes depuis toujours, calculés une fois par jeu de données
+// (ou par vue d'une plateforme) ; ce qui n'y a aucune écoute n'est pas proposé.
 const indexes = new WeakMap();
 function indexOf(ds) {
   const cached = indexes.get(ds);
@@ -32,7 +33,7 @@ function indexOf(ds) {
     if (t.album >= 0) perAlbum[t.album] += perTrack[ti];
   });
   const entries = (list, nameOf, counts, keep = () => true) =>
-    list.flatMap((x, id) => (keep(x) ? [{ id, name: nameOf(x), key: normalize(nameOf(x)), count: counts[id] }] : []));
+    list.flatMap((x, id) => (keep(x) && counts[id] > 0 ? [{ id, name: nameOf(x), key: normalize(nameOf(x)), count: counts[id] }] : []));
   const ix = {
     listens: ds.at.length,
     tracks: entries(ds.tracks, (t) => t.title, perTrack, (t) => t.title !== UNKNOWN_TITLE),

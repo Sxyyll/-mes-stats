@@ -11,3 +11,10 @@ test("the offline sample is a valid listens file, aespa on top, latest listens a
   expect(genres(ds, null).genres.length).toBeGreaterThan(5);
   expect(recent(ds, 1)[0]).toMatchObject({ at: now - 200, track: "Midnight Hold", artist: "Bục Music" });
 });
+
+test("the offline sample spreads its listens over the three platforms", () => {
+  const data = mockDataset(1796000000);
+  expect(data.v).toBe(2);
+  expect(data.p).toHaveLength(data.k.length);
+  expect(new Set(data.p)).toEqual(new Set(["s", "a", "y"]));
+});

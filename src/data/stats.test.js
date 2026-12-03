@@ -1,4 +1,5 @@
 import { rangeStart, top, clock, genres, recent } from "./stats.js";
+import { platformView } from "./dataset.js";
 
 const sec = (...args) => new Date(...args).getTime() / 1000; // heure locale
 // Mercredi 2 décembre 2026, 15 h (heure locale).
@@ -110,4 +111,12 @@ test("listens stats.fm could not name stay out of top tracks but count for artis
   expect(top(d, "recordings", null)).toMatchObject({ total: 0, items: [] });
   expect(top(d, "artists", null).items[0]).toMatchObject({ name: "aespa", count: 2 });
   expect(top(d, "release-groups", null).items[0]).toMatchObject({ name: "Girls", count: 2 });
+});
+
+test("the last listen date ignores the platform filter", () => {
+  // La dernière écoute (lundi 2 h) est sur Spotify ; la vue YouTube Music garde cette date en bas de page.
+  const all = { ...data, platform: ["y", "y", "y", "s"] };
+  const view = platformView(all, "y");
+  expect(view.at).toHaveLength(3);
+  expect(top(view, "recordings", null).lastUpdated).toBe(monday + 7200);
 });

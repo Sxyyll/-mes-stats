@@ -1,4 +1,5 @@
 import { normalize, search, detail } from "./search.js";
+import { platformView } from "./dataset.js";
 
 const sec = (...args) => new Date(...args).getTime() / 1000; // heure locale
 
@@ -124,4 +125,13 @@ test("a track without album shows its artist photo", () => {
 
 test("inPeriod is 0 when nothing was listened in the period", () => {
   expect(detail(dd, "track", 0, sec(2024, 7, 1), aug15).inPeriod).toBe(0);
+});
+
+test("a filtered search lists only what was played on that platform", () => {
+  // Drama est la seule écoute Apple Music.
+  const apple = platformView({ ...ds, platform: ds.track.map((t) => (t === 1 ? "a" : "s")) }, "a");
+  expect(search(apple, "drama").tracks.map((h) => [h.name, h.count])).toEqual([["Drama", 1]]);
+  expect(search(apple, "aespa").artists.map((h) => [h.name, h.count])).toEqual([["aespa", 1]]);
+  expect(search(apple, "renais").albums).toEqual([]);
+  expect(search(apple, "beyonce").artists).toEqual([]);
 });
