@@ -31,18 +31,33 @@ export function rangeStart(range, now = new Date()) {
   return d.getTime() / 1000;
 }
 
-// Index de la première écoute de la période (les écoutes sont triées par début).
-function firstIndex(ds, from) {
-  if (from == null) return 0;
+// Début et fin (exclue) d'une période en secondes ; null = sans limite.
+// range : un identifiant de RANGES (jusqu'à maintenant) ou des jours choisis { from, to } (« AAAA-MM-JJ »),
+// compris en entier, en heure locale.
+export function rangeBounds(range, now = new Date()) {
+  if (range && typeof range === "object") {
+    const midnight = (day, plus = 0) => {
+      const [y, m, d] = day.split("-").map(Number);
+      return new Date(y, m - 1, d + plus).getTime() / 1000;
+    };
+    return { from: midnight(range.from), to: midnight(range.to, 1) };
+  }
+  return { from: rangeStart(range, now), to: null };
+}
+
+// Index de la première écoute à partir de `time` (les écoutes sont triées par début).
+function indexAt(ds, time) {
   let lo = 0;
   let hi = ds.at.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (ds.at[mid] < from) lo = mid + 1;
+    if (ds.at[mid] < time) lo = mid + 1;
     else hi = mid;
   }
   return lo;
 }
+const firstIndex = (ds, from) => (from == null ? 0 : indexAt(ds, from));
+const endIndex = (ds, to) => (to == null ? ds.at.length : indexAt(ds, to));
 
 export const collator = new Intl.Collator("fr");
 // Nom donné par stats.fm aux titres qu'il n'a pas reconnus : l'écoute compte, mais pas dans le top titres.
@@ -56,10 +71,10 @@ function ranked(counts, describe) {
 }
 
 // entity : recordings | artists | release-groups
-export function top(ds, entity, from) {
+export function top(ds, entity, from, to = null) {
   const counts = new Map();
   const add = (key) => counts.set(key, (counts.get(key) || 0) + 1);
-  for (let i = firstIndex(ds, from); i < ds.at.length; i++) {
+  for (let i = firstIndex(ds, from), end = endIndex(ds, to); i < end; i++) {
     const ti = ds.track[i];
     const t = ds.tracks[ti];
     if (entity === "recordings") {
@@ -82,21 +97,23 @@ export function top(ds, entity, from) {
       return { kind: "album", id: bi, name: al.name, artist: al.artist >= 0 ? ds.artists[al.artist].name : null, cover: al.image || null };
     });
   }
-  // Date du bas de page : dernière écoute toutes plateformes, même dans une vue filtrée.
+  // Date du bas de page (dernière écoute) et premier jour du calendrier : toutes plateformes, même dans une vue filtrée.
   const all = ds.whole || ds;
-  return { status: "ok", lastUpdated: all.at.length ? all.at[all.at.length - 1] : null, total: counts.size, items };
+  const firstListen = all.at.length ? all.at[0] : null;
+  return { status: "ok", lastUpdated: all.at.length ? all.at[all.at.length - 1] : null, firstListen, total: counts.size, items };
 }
 
-export function clock(ds, from) {
+export function clock(ds, from, to = null) {
   const hours = Array(24).fill(0);
   const start = firstIndex(ds, from);
-  for (let i = start; i < ds.at.length; i++) hours[new Date(ds.at[i] * 1000).getHours()]++;
-  return { status: "ok", hours, total: ds.at.length - start };
+  const end = endIndex(ds, to);
+  for (let i = start; i < end; i++) hours[new Date(ds.at[i] * 1000).getHours()]++;
+  return { status: "ok", hours, total: end - start };
 }
 
-export function genres(ds, from) {
+export function genres(ds, from, to = null) {
   const counts = new Map();
-  for (let i = firstIndex(ds, from); i < ds.at.length; i++) {
+  for (let i = firstIndex(ds, from), end = endIndex(ds, to); i < end; i++) {
     const seen = new Set();
     for (const a of ds.tracks[ds.track[i]].artists) for (const g of ds.artists[a].genres) seen.add(g);
     for (const g of seen) counts.set(g, (counts.get(g) || 0) + 1);
@@ -106,9 +123,10 @@ export function genres(ds, from) {
   return { status: "ok", genres: list.slice(0, 20) };
 }
 
-export function recent(ds, n = 50) {
+// Les n dernières écoutes avant `to` (null : les toutes dernières).
+export function recent(ds, n = 50, to = null) {
   const out = [];
-  for (let i = ds.at.length - 1; i >= 0 && out.length < n; i--) {
+  for (let i = endIndex(ds, to) - 1; i >= 0 && out.length < n; i--) {
     const t = ds.tracks[ds.track[i]];
     const cover = (t.album >= 0 && ds.albums[t.album].image) || ds.artists[t.artists[0]].image || null;
     out.push({ at: ds.at[i], track: t.title, artist: artistNames(ds, t), cover });

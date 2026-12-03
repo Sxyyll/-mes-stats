@@ -69,9 +69,9 @@ export function search(ds, query, limit = 5) {
 
 const monthIndex = (d) => d.getFullYear() * 12 + d.getMonth();
 
-// Fiche d'un titre, d'un artiste ou d'un album : écoutes depuis toujours et depuis `from`,
+// Fiche d'un titre, d'un artiste ou d'un album : écoutes depuis toujours et entre `from` et `to` (exclu),
 // première et dernière, une case par mois (heure locale) jusqu'au mois de `now`, 10 dernières.
-export function detail(ds, kind, id, from, now = new Date()) {
+export function detail(ds, kind, id, from, now = new Date(), to = null) {
   const matches = new Uint8Array(ds.tracks.length);
   ds.tracks.forEach((t, ti) => {
     if (kind === "track" ? ti === id : kind === "artist" ? t.artists.includes(id) : t.album === id) matches[ti] = 1;
@@ -90,7 +90,7 @@ export function detail(ds, kind, id, from, now = new Date()) {
     if (!matches[ti]) continue;
     const at = ds.at[i];
     total++;
-    if (from == null || at >= from) inPeriod++;
+    if ((from == null || at >= from) && (to == null || at < to)) inPeriod++;
     if (first === null) first = at;
     last = at;
     if (at >= nextMonth) {

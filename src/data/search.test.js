@@ -142,3 +142,9 @@ test("a track seen only on YouTube is not found among all platforms", () => {
   expect(search(platformView(withYoutube, "all"), "next level").tracks).toEqual([]);
   expect(search(platformView(withYoutube, "v"), "next level").tracks.map((h) => [h.name, h.count])).toEqual([["Next Level", 1]]);
 });
+
+test("detail counts only the listens before the end of a chosen period", () => {
+  // Supernova : 10 et 20 mai, 3 juillet 2024 ; période du 1er mai au 31 mai.
+  expect(detail(dd, "track", 0, sec(2024, 4, 1), aug15, sec(2024, 5, 1)).inPeriod).toBe(2);
+  expect(detail(dd, "track", 0, sec(2024, 4, 1), aug15, sec(2024, 5, 1)).total).toBe(3);
+});

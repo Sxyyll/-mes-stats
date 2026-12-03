@@ -1,4 +1,4 @@
-import { rangeStart, top, clock, genres, recent } from "./stats.js";
+import { rangeStart, rangeBounds, top, clock, genres, recent } from "./stats.js";
 import { platformView } from "./dataset.js";
 
 const sec = (...args) => new Date(...args).getTime() / 1000; // heure locale
@@ -56,6 +56,7 @@ test("top tracks are ranked by count then name, with artist and album cover", ()
   expect(res).toEqual({
     status: "ok",
     lastUpdated: monday + 7200,
+    firstListen: monday - 60,
     total: 3,
     items: [
       { rank: 1, kind: "track", id: 0, name: "Girls", artist: "aespa", count: 2, cover: "girls.jpg" },
@@ -82,7 +83,7 @@ test("top albums ignore listens without an album", () => {
 });
 
 test("an empty period gives empty lists and zero totals", () => {
-  expect(top(data, "recordings", monday + 99999)).toEqual({ status: "ok", lastUpdated: monday + 7200, total: 0, items: [] });
+  expect(top(data, "recordings", monday + 99999)).toEqual({ status: "ok", lastUpdated: monday + 7200, firstListen: monday - 60, total: 0, items: [] });
   expect(clock(data, monday + 99999)).toEqual({ status: "ok", hours: Array(24).fill(0), total: 0 });
 });
 
@@ -119,4 +120,32 @@ test("the last listen date ignores the platform filter", () => {
   const view = platformView(all, "y");
   expect(view.at).toHaveLength(3);
   expect(top(view, "recordings", null).lastUpdated).toBe(monday + 7200);
+});
+
+test("rangeBounds gives the start and end of a period, chosen days included whole", () => {
+  expect(rangeBounds({ from: "2025-03-01", to: "2025-04-15" }, now)).toEqual({ from: sec(2025, 2, 1), to: sec(2025, 3, 16) });
+  expect(rangeBounds("this_month", now)).toEqual({ from: sec(2026, 11, 1), to: null });
+  expect(rangeBounds("all_time", now)).toEqual({ from: null, to: null });
+});
+
+test("a listen at 23:59 on the last day counts, one at 0:00 the next day does not", () => {
+  const { from, to } = rangeBounds({ from: "2025-04-15", to: "2025-04-15" });
+  const d = ds([[sec(2025, 3, 14, 23, 59), 0], [sec(2025, 3, 15, 23, 59), 0], [sec(2025, 3, 16), 2]]);
+  expect(top(d, "recordings", from, to).items.map((i) => [i.name, i.count])).toEqual([["Girls", 1]]);
+  expect(clock(d, from, to).total).toBe(1);
+  expect(genres(d, from, to).genres).toEqual([{ name: "k-pop", count: 1 }, { name: "pop", count: 1 }]);
+  expect(recent(d, 50, to).map((l) => l.at)).toEqual([sec(2025, 3, 15, 23, 59), sec(2025, 3, 14, 23, 59)]);
+});
+
+test("a period without listens gives zeros", () => {
+  const { from, to } = rangeBounds({ from: "2017-01-01", to: "2017-12-31" });
+  expect(top(data, "artists", from, to)).toMatchObject({ total: 0, items: [] });
+  expect(clock(data, from, to).total).toBe(0);
+  expect(recent(data, 50, to)).toEqual([]);
+});
+
+test("top gives the first listen of all platforms", () => {
+  const view = platformView({ ...data, platform: ["s", "y", "y", "y"] }, "y");
+  expect(top(view, "recordings", null).firstListen).toBe(monday - 60);
+  expect(top(ds([]), "recordings", null).firstListen).toBeNull();
 });
