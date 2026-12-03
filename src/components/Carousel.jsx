@@ -9,7 +9,8 @@ function coverFor(it, round, coverMap) {
   return (coverMap && coverMap.get(String(it.name).toLowerCase())) || null;
 }
 
-export default function Carousel({ title, subtitle, stat, round = false, coverMap }) {
+// onOpen(kind, id) : ouvre la fiche de la carte choisie.
+export default function Carousel({ title, subtitle, stat, round = false, coverMap, onOpen }) {
   const [grid, setGrid] = useState(false);
   const row = useRef(null);
   const scroll = (dir) => {
@@ -38,14 +39,16 @@ export default function Carousel({ title, subtitle, stat, round = false, coverMa
           <ul ref={row} className={`cards${grid ? " grid" : ""}${round ? " round" : ""}`}>
             {d.items.map((it) => (
               <li key={it.rank} className="card">
-                <Cover src={coverFor(it, round, coverMap)} name={it.name} size={150} round={round} />
-                <p className="card-title">
-                  <span className="card-rank">{it.rank}.</span> <span className="card-name" title={it.name}>{it.name}</span>
-                </p>
-                <p className="card-meta">
-                  {listens(it.count)}
-                  {it.artist ? ` · ${it.artist}` : ""}
-                </p>
+                <button type="button" className="card-btn" onClick={() => onOpen && onOpen(it.kind, it.id)}>
+                  <Cover src={coverFor(it, round, coverMap)} name={it.name} size={150} round={round} />
+                  <span className="card-title">
+                    <span className="card-rank">{it.rank}.</span> <span className="card-name" title={it.name}>{it.name}</span>
+                  </span>
+                  <span className="card-meta">
+                    {listens(it.count)}
+                    {it.artist ? ` · ${it.artist}` : ""}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>

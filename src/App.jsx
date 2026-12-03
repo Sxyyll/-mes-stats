@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE } from "./config.js";
 import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
 import { useStat } from "./hooks/useStat.js";
@@ -10,6 +10,8 @@ import StatTiles from "./components/StatTiles.jsx";
 import GenreChips from "./components/GenreChips.jsx";
 import ListeningClock from "./components/ListeningClock.jsx";
 import RecentList from "./components/RecentList.jsx";
+import SearchBox from "./components/SearchBox.jsx";
+import DetailPanel from "./components/DetailPanel.jsx";
 
 export default function App() {
   const [range, setRange] = useState(DEFAULT_RANGE);
@@ -21,6 +23,22 @@ export default function App() {
   const clock = useStat((signal) => fetchClock(range, { signal }), [range]);
   const genres = useStat((signal) => fetchGenres(range, { signal }), [range]);
   const recent = useStat((signal) => fetchRecent({ signal }), []);
+
+  // Fiche ouverte ({ kind, id }) ; le bouton retour du téléphone la ferme.
+  const [detail, setDetail] = useState(null);
+  const openDetail = useCallback((kind, id) => {
+    window.history.pushState({ fiche: true }, "");
+    setDetail({ kind, id });
+  }, []);
+  const closeDetail = useCallback(() => {
+    setDetail(null);
+    if (window.history.state?.fiche) window.history.back();
+  }, []);
+  useEffect(() => {
+    const onBack = () => setDetail(null);
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
 
   const coverMap = useMemo(() => (albums.state === "ok" ? artistCoverMap(albums.data.items) : null), [albums.state, albums.data]);
   const updated = tracks.state === "ok" && tracks.data.lastUpdated;
@@ -35,14 +53,17 @@ export default function App() {
             <span> · YouTube Music, Spotify et Apple Music</span>
           </p>
         </div>
-        <label className="period">
-          <span className="visually-hidden">Période</span>
-          <select aria-label="Période" value={range} onChange={(e) => setRange(e.target.value)}>
-            {RANGES.map((r) => (
-              <option key={r.id} value={r.id}>{r.label}</option>
-            ))}
-          </select>
-        </label>
+        <div className="head-tools">
+          <SearchBox onOpen={openDetail} />
+          <label className="period">
+            <span className="visually-hidden">Période</span>
+            <select aria-label="Période" value={range} onChange={(e) => setRange(e.target.value)}>
+              {RANGES.map((r) => (
+                <option key={r.id} value={r.id}>{r.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       </header>
 
       <StatTiles clock={clock} tracks={tracks} artists={artists} albums={albums} />
@@ -53,9 +74,9 @@ export default function App() {
         </SectionBody>
       </Section>
 
-      <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} />
-      <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} />
-      <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} />
+      <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} onOpen={openDetail} />
+      <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} onOpen={openDetail} />
+      <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} onOpen={openDetail} />
 
       <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
         <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>
@@ -72,6 +93,10 @@ export default function App() {
       </Section>
 
       {updated && <p className="muted updated">Dernière écoute prise en compte le {day(updated)}</p>}
+
+      {detail && (
+        <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={range} phrase={phrase} onClose={closeDetail} />
+      )}
     </div>
   );
 }

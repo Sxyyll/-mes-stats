@@ -1,8 +1,8 @@
-import { render, screen, fireEvent, act, within } from "@testing-library/react";
+import { render, screen, fireEvent, act, within, waitFor } from "@testing-library/react";
 import App from "./App.jsx";
-import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail } from "./api/stats.js";
 
-vi.mock("./api/stats.js", () => ({ fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn() }));
+vi.mock("./api/stats.js", () => ({ fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn(), fetchSearch: vi.fn(), fetchDetail: vi.fn() }));
 
 const failure = () => Object.assign(new Error("fichier des écoutes injoignable"), { kind: "network" });
 
@@ -20,7 +20,7 @@ function defaults({ tracks = ok([item(1, "Supernova", 42)], 413), artists = ok([
 const section = (title) => screen.getByRole("heading", { name: title }).closest("section");
 
 beforeEach(() => {
-  [fetchTop, fetchRecent, fetchClock, fetchGenres].forEach((f) => f.mockReset());
+  [fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail].forEach((f) => f.mockReset());
 });
 
 test("loads every section for the last 4 weeks by default", async () => {
@@ -180,4 +180,50 @@ test("when the listens cannot be loaded, each section says so and offers a retry
   expect(await within(tracks).findByText("Impossible de charger tes écoutes")).toBeInTheDocument();
   expect(within(tracks).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   expect(screen.getByText("k-pop")).toBeInTheDocument();
+});
+
+const supernova = { ...item(1, "Supernova", 42), kind: "track", id: 7 };
+const supernovaDetail = { kind: "track", id: 7, name: "Supernova", artist: "aespa", cover: null, total: 1234, inPeriod: 42, first: 1700000000, last: 1700003600, months: [{ year: 2023, month: 10, count: 2 }], recent: [] };
+
+async function openSupernova() {
+  defaults({ tracks: ok([supernova], 413) });
+  fetchDetail.mockResolvedValue(supernovaDetail);
+  render(<App />);
+  fireEvent.click(await within(section("Top titres")).findByRole("button", { name: /Supernova/ }));
+  return screen.findByRole("dialog", { name: "Supernova" });
+}
+
+test("clicking a top card opens its detail for the chosen period", async () => {
+  expect(await openSupernova()).toBeInTheDocument();
+  expect(fetchDetail).toHaveBeenCalledWith("track", 7, "four_weeks", expect.anything());
+  expect(window.history.state).toMatchObject({ fiche: true });
+});
+
+test("the phone back button closes the detail", async () => {
+  await openSupernova();
+  act(() => {
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("closing with the button goes back in history once", async () => {
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  await openSupernova();
+  fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
+});
+
+test("the search box is in the header and opens what it finds", async () => {
+  defaults();
+  fetchSearch.mockResolvedValue({ tracks: [], artists: [{ kind: "artist", id: 0, name: "aespa", artist: null, count: 115471, cover: null }], albums: [] });
+  fetchDetail.mockResolvedValue({ ...supernovaDetail, kind: "artist", id: 0, name: "aespa", artist: null });
+  render(<App />);
+  const input = within(screen.getByRole("banner")).getByRole("combobox", { name: "Chercher un titre, un artiste ou un album" });
+  fireEvent.change(input, { target: { value: "aesp" } });
+  fireEvent.click(await screen.findByRole("option", { name: /aespa/ }));
+  expect(await screen.findByRole("dialog", { name: "aespa" })).toBeInTheDocument();
+  expect(fetchDetail).toHaveBeenCalledWith("artist", 0, "four_weeks", expect.anything());
 });

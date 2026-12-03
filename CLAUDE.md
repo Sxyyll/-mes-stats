@@ -14,7 +14,7 @@ npm install
 npm run data       # public/data/listens.json (NODE_USE_ENV_PROXY=1 dans le conteneur Claude) — nécessaire pour npm run dev
 npm run dev        # vraies données
 npm run dev:mock   # données d'exemple hors ligne (VITE_MOCK remplace fetch, cf. src/api/mockFetch.js)
-npm test           # vitest (79 tests)
+npm test           # vitest (115 tests)
 npm run build
 # Sauvegarde ListenBrainz (facultatif) :
 node sync/make-log.js sortie.log   # historique stats.fm → .log
@@ -25,9 +25,10 @@ LISTENBRAINZ_TOKEN=… node sync/run.js   # un passage du robot
 - `src/config.js` : `USER_NAME`, `STATSFM_USER`, périodes (`this_week`, `four_weeks` = 28 derniers jours comme stats.fm et période par défaut, `this_month`, `quarter`, `half_yearly`, `this_year`, `all_time`) avec libellé et `phrase`.
 - `src/data/dataset.js` : `decode` (fichier v1 → tableaux `at`/`track` triés + index des ids stats.fm), `addLive` (écoutes stats.fm après la coupure), `loadDataset`, `getDataset` (un seul chargement partagé, réessayable ; erreur `kind:"network"`).
 - `src/data/stats.js` : `rangeStart` (périodes en heure locale, semaine depuis lundi), `top` (recordings / artists / release-groups, 100 premiers, `total` = nombre distinct, titres « Unknown track name » exclus du top titres), `clock` (heure locale de chaque écoute), `genres` (top 20, une fois par écoute et par genre), `recent`.
-- `src/api/stats.js` : `fetchTop(entity, range)`, `fetchClock`, `fetchGenres`, `fetchRecent` (mêmes signatures que l'ancien client ListenBrainz).
+- `src/data/search.js` : `normalize` (sans majuscules ni accents, syllabes coréennes entières), `search(ds, query, 5)` (titres / artistes / albums, ceux qui commencent par le texte puis les plus écoutés ; index calculé une fois par jeu de données), `detail(ds, kind, id, from, now)` (total, sur la période, première / dernière écoute, écoutes par mois, 10 dernières).
+- `src/api/stats.js` : `fetchTop(entity, range)` (éléments avec `kind` + `id`), `fetchClock`, `fetchGenres`, `fetchRecent`, `fetchSearch(query)`, `fetchDetail(kind, id, range)`.
 - `src/hooks/useStat.js` : chargement par section, annulation des réponses périmées, `retry()` par section.
-- `src/components/` : `StatTiles`, `Section`/`SectionBody`, `Carousel` (‹ › + grille ; artistes : photo stats.fm, sinon pochette de leur meilleur album), `GenreChips`, `ListeningClock` (rosace SVG), `RecentList`, `Cover` (initiales si pas d'image), `StatusMessage` (`empty` / `error`).
+- `src/components/` : `StatTiles`, `Section`/`SectionBody`, `Carousel` (‹ › + grille ; artistes : photo stats.fm, sinon pochette de leur meilleur album), `GenreChips`, `ListeningClock` (rosace SVG), `RecentList`, `Cover` (initiales si pas d'image), `StatusMessage` (`empty` / `error`), `SearchBox` (loupe, modèle combobox), `DetailPanel` (fiche en boîte de dialogue ; `App` ajoute une étape d'historique pour que le bouton retour la ferme), `MonthBars`. Les cartes des tops sont des boutons qui ouvrent la fiche.
 - Style dans `src/styles.css` : fond `#1e1f23`, menthe `#3ee4a1`, Sora + Inter.
 - `sync/` (Node 22, sans dépendance) : `statsfm.js` (API stats.fm non officielle, `/users/{id}/streams` + `/albums|artists/list`, aussi utilisé par le site), `dataset.js` (`buildDataset` : fichier v1, doublons YouTube Music/stats.fm écartés) + `build-data.js`, `ytm.js` + `export-ytm.js` (extraction unique de `data/youtube-music.json`). Sauvegarde ListenBrainz : `lb.js`, `listens.js` (`toListen`, `dedupe` : même titre + 1er artiste, ±10 min, un pour un), `scrobblerlog.js`, `history.js` + `make-log.js`, `sync.js` + `run.js`, `config.js` (`SYNC_SINCE`, `LB_USER`, 30 jours).
 - Méthode suivie : TDD (test qui échoue d'abord), commits petits.
@@ -38,6 +39,7 @@ LISTENBRAINZ_TOKEN=… node sync/run.js   # un passage du robot
 - Mise en page calquée sur stats.fm (capture fournie) : une seule page, pas d'onglets.
 - Classements par nombre d'écoutes. **Pas de minutes / heures** : l'historique YouTube Music n'a pas de durées.
 - Photos d'artistes : celles de stats.fm ; à défaut, pochette de leur album le mieux classé sur la période.
+- Recherche (design `docs/2026-12-03-recherche-design.md`) : loupe en haut + fiche par-dessus la page (nombre d'écoutes, première / dernière, barres par mois, 10 dernières) ; cartes des tops cliquables ; doublons non fusionnés.
 - Apple Music (seul service écouté maintenant, iPhone + ordi) : d'abord **pont stats.fm → ListenBrainz** (historique `.log` importé une fois + robot horaire).
 - Puis **classement maison** (approche D, design `docs/2026-12-02-classement-maison-design.md`) : le site calcule tout depuis stats.fm + l'historique YouTube Music ; ListenBrainz n'est plus lu, le robot ne tourne plus tout seul.
 
