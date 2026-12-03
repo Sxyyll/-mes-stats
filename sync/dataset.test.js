@@ -24,7 +24,7 @@ const ytm = [
 
 test("buildDataset merges stats.fm and YouTube Music listens into compact tables", () => {
   const { data, report } = buildDataset({ streams, catalog, ytm, cutoff });
-  expect(report).toEqual({ listens: 3, ytmDuplicates: 1, dropped: 1, platforms: { s: 2, a: 0, y: 1 } });
+  expect(report).toEqual({ listens: 3, ytmDuplicates: 1, dropped: 1, platforms: { s: 2, a: 0, y: 1, v: 0 } });
   expect(data.v).toBe(2);
   expect(data.cutoff).toBe(cutoff);
   const a = (name) => data.artists.findIndex((x) => x[0] === name);
@@ -53,4 +53,24 @@ test("each listen keeps its platform after sorting", () => {
   // Débuts : Apple (−20000), Drama (−4000), Girls (−1000).
   expect(data.p).toBe("ass");
   expect(data.p).toHaveLength(data.k.length);
+});
+
+test("YouTube videos become v listens joined to the known track", () => {
+  const youtube = [
+    [cutoff - 30000, "AESPA", "girls", "f", "SBSKPOP"],
+    [cutoff - 25000, "aespa", "Whiplash", "c", "aespa"],
+  ];
+  const { data, report } = buildDataset({ streams, catalog, ytm: [], youtube, cutoff });
+  expect(report.platforms).toEqual({ s: 2, a: 0, y: 0, v: 2 });
+  const a = (name) => data.artists.findIndex((x) => x[0] === name);
+  expect(data.tracks.filter((x) => x[0] === "Girls")).toHaveLength(1);
+  expect(data.tracks.find((x) => x[0] === "Whiplash")).toEqual(["Whiplash", [a("aespa")], -1, 0]);
+  expect(data.p).toBe("vvss");
+  expect(data.k[0]).toBe(data.tracks.findIndex((x) => x[0] === "Girls"));
+});
+
+test("a YouTube video is kept even right next to the same song on stats.fm", () => {
+  // Drama (s1) commence à −4000 ; la vidéo une minute après n'est pas un doublon : plateforme à part.
+  const { data } = buildDataset({ streams, catalog, ytm: [], youtube: [[cutoff - 3940, "aespa", "Drama", "f", "RARP"]], cutoff });
+  expect(data.p).toBe("svs");
 });
