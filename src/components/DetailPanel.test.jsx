@@ -31,7 +31,9 @@ function open(detail = {}, props = {}) {
   return onClose;
 }
 
-beforeEach(() => fetchDetail.mockReset());
+beforeEach(() => {
+  fetchDetail.mockReset();
+});
 
 test("shows counts, first and last listen", async () => {
   open();
