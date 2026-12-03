@@ -11,3 +11,31 @@ export function toScrobblerLog(listens) {
     );
   return ["#AUDIOSCROBBLER/1.1", "#TZ/UTC", "#CLIENT/stats.fm", ...lines].join("\n") + "\n";
 }
+
+// Lecture d'un fichier .log (champs entre guillemets, "" pour un guillemet) → écoutes { artist, album, title, listenedAt }.
+export function fromScrobblerLog(text) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line || line.startsWith("#")) continue;
+    const fields = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') quoted = false;
+        else cur += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === "\t") {
+        fields.push(cur);
+        cur = "";
+      } else cur += ch;
+    }
+    fields.push(cur);
+    out.push({ artist: fields[0], album: fields[1], title: fields[2], listenedAt: Number(fields[6]) });
+  }
+  return out;
+}

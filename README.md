@@ -10,7 +10,7 @@ Le menu **plateforme**, à côté de la période, limite toute la page (chiffres
 ## 1. D'où viennent les chiffres
 
 - **Spotify et Apple Music (iPhone et ordi)** : mon profil **stats.fm** (`sayyll`). Il doit rester **public**.
-- **YouTube Music** : mon ancien historique (31 411 écoutes, décembre 2023 → novembre 2026), rangé une fois pour toutes dans `data/youtube-music.json`. Je n'écoute plus YouTube Music, il ne change plus.
+- **YouTube Music** : mon historique (31 418 écoutes, décembre 2023 → décembre 2026), rangé dans `data/youtube-music.json`. Pour ajouter les écoutes d'un nouvel export Google Takeout : `python3 tools/ytm_to_scrobblerlog.py watch-history.json sortie.log` puis `node sync/add-ytm.js sortie.log` (seules les écoutes après la dernière déjà rangée sont ajoutées).
 
 Chaque nuit (vers 5 h), la mise en ligne refait le fichier de toutes les écoutes (`public/data/listens.json`, environ 305 000 écoutes, 1,4 Mo compressé). En ouvrant le site, il ajoute les écoutes que stats.fm a enregistrées depuis : les classements sont à jour à quelques minutes près, sans attendre.
 

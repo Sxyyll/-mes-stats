@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { toScrobblerLog } from "./scrobblerlog.js";
+import { toScrobblerLog, fromScrobblerLog } from "./scrobblerlog.js";
 
 const listen = (listenedAt, title = "Girls") => ({
   listenedAt, artists: ["aespa"], artist: "aespa", title, album: "Girls", durationMs: 270570, streamId: "s",
@@ -24,4 +24,19 @@ test("sorts listens by time", () => {
 test("tabs and line breaks become spaces, quotes are doubled", () => {
   const line = toScrobblerLog([listen(1, 'a\tb\nc "d"')]).split("\n")[3];
   expect(line.split("\t")[2]).toBe('"a b c ""d"""');
+});
+
+test("fromScrobblerLog reads back the listens of a log, quotes and tabs included", () => {
+  const text = [
+    "#AUDIOSCROBBLER/1.1",
+    "#TZ/UTC",
+    "#CLIENT/YouTube Music (Google Takeout)",
+    '"aespa"\t""\t"Drama"\t""\t""\t"L"\t"1703780398"\t""',
+    '"Gracie Abrams"\t""\t"Say ""Hi""\tagain"\t""\t""\t"L"\t"1796115312"\t""',
+    "",
+  ].join("\n");
+  expect(fromScrobblerLog(text)).toEqual([
+    { artist: "aespa", album: "", title: "Drama", listenedAt: 1703780398 },
+    { artist: "Gracie Abrams", album: "", title: 'Say "Hi"\tagain', listenedAt: 1796115312 },
+  ]);
 });
