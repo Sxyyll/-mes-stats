@@ -1,13 +1,15 @@
 // Fichier compact de toutes les écoutes (stats.fm + YouTube Music), lu par le site.
 //
-// Format v1 :
+// Format v2 :
 //   cutoff  : coupure (s) — le fichier contient les écoutes stats.fm terminées avant
 //   artists : [nom, photo, genres[], id stats.fm ou 0]
 //   albums  : [nom, pochette, index de l'artiste ou -1, id stats.fm]
 //   tracks  : [titre, index des artistes[], index de l'album ou -1, id stats.fm ou 0]
 //   t       : débuts des écoutes triés : le premier en secondes, puis les écarts
 //   k       : index du titre de chaque écoute
+//   p       : plateforme de chaque écoute, une lettre : s Spotify, a Apple Music, y YouTube Music
 import { dedupe } from "./listens.js";
+import { importPlatforms, platformOf } from "./platforms.js";
 
 const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -43,8 +45,9 @@ export function buildDataset({ streams, catalog, ytm, cutoff }) {
 
   const tracks = [];
   const trackBySf = new Map();
-  const listens = []; // [début, index du titre]
+  const listens = []; // [début, index du titre, plateforme]
   let dropped = 0;
+  const imports = importPlatforms(streams);
 
   for (const s of streams) {
     if (Date.parse(s.endTime) >= cutoff * 1000) continue;
@@ -59,7 +62,7 @@ export function buildDataset({ streams, catalog, ytm, cutoff }) {
       ti = tracks.push([s.trackName, known.map((id) => sfArtist(id)), sfAlbum(s.albumId), s.trackId]) - 1;
       trackBySf.set(s.trackId, ti);
     }
-    listens.push([Math.round((Date.parse(s.endTime) - s.playedMs) / 1000), ti]);
+    listens.push([Math.round((Date.parse(s.endTime) - s.playedMs) / 1000), ti, platformOf(s, imports)]);
   }
 
   // YouTube Music : on retire ce que stats.fm a déjà (même titre, même 1er artiste, ±10 min).
@@ -84,13 +87,16 @@ export function buildDataset({ streams, catalog, ytm, cutoff }) {
       ti = tracks.push([y.title, [ai], -1, 0]) - 1;
       trackByKey.set(key, ti);
     }
-    listens.push([y.listenedAt, ti]);
+    listens.push([y.listenedAt, ti, "y"]);
   }
 
   listens.sort((a, b) => a[0] - b[0]);
   const t = listens.map(([at], i) => (i ? at - listens[i - 1][0] : at));
+  const p = listens.map(([, , platform]) => platform).join("");
+  const platforms = { s: 0, a: 0, y: 0 };
+  for (const letter of p) platforms[letter]++;
   return {
-    data: { v: 1, cutoff, artists, albums, tracks, t, k: listens.map(([, ti]) => ti) },
-    report: { listens: listens.length, ytmDuplicates: duplicates.length, dropped },
+    data: { v: 2, cutoff, artists, albums, tracks, t, k: listens.map(([, ti]) => ti), p },
+    report: { listens: listens.length, ytmDuplicates: duplicates.length, dropped, platforms },
   };
 }
