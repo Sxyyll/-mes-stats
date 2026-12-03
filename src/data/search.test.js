@@ -135,3 +135,10 @@ test("a filtered search lists only what was played on that platform", () => {
   expect(search(apple, "renais").albums).toEqual([]);
   expect(search(apple, "beyonce").artists).toEqual([]);
 });
+
+test("a track seen only on YouTube is not found among all platforms", () => {
+  // Next Level n'a été vu que sur YouTube.
+  const withYoutube = { ...ds, platform: ds.track.map((t) => (t === 6 ? "v" : "s")) };
+  expect(search(platformView(withYoutube, "all"), "next level").tracks).toEqual([]);
+  expect(search(platformView(withYoutube, "v"), "next level").tracks.map((h) => [h.name, h.count])).toEqual([["Next Level", 1]]);
+});

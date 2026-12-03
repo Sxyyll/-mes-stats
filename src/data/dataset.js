@@ -12,7 +12,7 @@ export function decode(json) {
     tracks: [],
     at: [],
     track: [],
-    platform: [], // s Spotify, a Apple Music, y YouTube Music ("" : fichier v1, inconnue)
+    platform: [], // s Spotify, a Apple Music, y YouTube Music, v YouTube ("" : fichier v1, inconnue)
     sfArtist: new Map(),
     sfAlbum: new Map(),
     sfTrack: new Map(),
@@ -84,25 +84,29 @@ export function addLive(ds, streams, catalog) {
   return ds;
 }
 
-// Les écoutes d'une seule plateforme (« all » : toutes), avec les mêmes titres, artistes et albums.
+// Les écoutes d'une seule plateforme, avec les mêmes titres, artistes et albums.
+// « all » : toutes sauf YouTube (v), qui reste à part et ne se voit que quand on le choisit.
 // Chaque vue est calculée une fois, et refaite si des écoutes ont été ajoutées.
 const views = new WeakMap();
 export function platformView(ds, platform = "all") {
-  if (platform === "all") return ds;
+  if (platform === "all" && !ds.platform?.includes("v")) return ds;
   let cache = views.get(ds);
   if (!cache || cache.listens !== ds.at.length) {
     cache = { listens: ds.at.length, byPlatform: new Map() };
     views.set(ds, cache);
   }
   if (!cache.byPlatform.has(platform)) {
+    const keep = platform === "all" ? (p) => p !== "v" : (p) => p === platform;
     const at = [];
     const track = [];
+    const kept = [];
     for (let i = 0; i < ds.at.length; i++) {
-      if (ds.platform?.[i] !== platform) continue;
+      if (!keep(ds.platform?.[i])) continue;
       at.push(ds.at[i]);
       track.push(ds.track[i]);
+      kept.push(ds.platform[i]);
     }
-    cache.byPlatform.set(platform, { ...ds, at, track, platform: at.map(() => platform), whole: ds });
+    cache.byPlatform.set(platform, { ...ds, at, track, platform: kept, whole: ds });
   }
   return cache.byPlatform.get(platform);
 }

@@ -96,3 +96,18 @@ test("platformView keeps only one platform's listens and is computed once", () =
   addLive(ds, [{ id: "n", importId: -1, endTime: iso(cutoff + 120), playedMs: 60000, trackId: 11, trackName: "Girls", albumId: 7, artistIds: [1] }], { albums: new Map(), artists: new Map() });
   expect(platformView(ds, "s").at).toEqual([cutoff - 2000, cutoff + 60]);
 });
+
+test("platformView keeps YouTube apart from all platforms", () => {
+  // Savage sur Apple Music, Girls sur YouTube, Savage sur Spotify.
+  const ds = decode({ ...file(), t: [cutoff - 5000, 1000, 1000], k: [1, 0, 1], p: "avs" });
+  const all = platformView(ds, "all");
+  expect(all.at).toEqual([cutoff - 5000, cutoff - 3000]);
+  expect(all.track).toEqual([1, 1]);
+  expect(all.whole).toBe(ds);
+  expect(platformView(ds, "all")).toBe(all);
+  expect(platformView(ds, "v").at).toEqual([cutoff - 4000]);
+  expect(top(all, "recordings", null).items.map((i) => i.name)).toEqual(["Savage"]);
+  // Une nouvelle écoute Spotify : « toutes » est refaite, toujours sans YouTube.
+  addLive(ds, [{ id: "n", importId: -1, endTime: iso(cutoff + 120), playedMs: 60000, trackId: 11, trackName: "Girls", albumId: 7, artistIds: [1] }], { albums: new Map(), artists: new Map() });
+  expect(platformView(ds, "all").at).toEqual([cutoff - 5000, cutoff - 3000, cutoff + 60]);
+});

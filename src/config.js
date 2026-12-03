@@ -20,6 +20,7 @@ export const PLATFORMS = [
   { id: "s", label: "Spotify" },
   { id: "a", label: "Apple Music" },
   { id: "y", label: "YouTube Music" },
+  { id: "v", label: "YouTube" }, // à part : jamais compté dans « Toutes les plateformes »
 ];
 
 export const DEFAULT_PLATFORM = "all";

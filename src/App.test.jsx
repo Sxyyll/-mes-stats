@@ -245,7 +245,7 @@ test("the platform menu reloads every section and the details for that platform"
   render(<App />);
   const menu = screen.getByRole("combobox", { name: "Plateforme" });
   expect(menu).toHaveValue("all");
-  expect([...menu.options].map((o) => o.text)).toEqual(["Toutes les plateformes", "Spotify", "Apple Music", "YouTube Music"]);
+  expect([...menu.options].map((o) => o.text)).toEqual(["Toutes les plateformes", "Spotify", "Apple Music", "YouTube Music", "YouTube"]);
   fireEvent.change(menu, { target: { value: "s" } });
   await within(section("Top titres")).findByRole("button", { name: /Supernova/ });
   const spotify = expect.objectContaining({ platform: "s" });
