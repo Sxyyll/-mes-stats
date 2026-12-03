@@ -38,3 +38,21 @@ export function dateTime(unixSeconds) {
 export function monthName(year, month) {
   return new Date(year, month, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 }
+
+// Jours choisis (« AAAA-MM-JJ ») : « du 1er mars au 15 avril 2025 », « du 1er au 15 avril 2025 »,
+// « le 3 mars 2025 », « du 28 décembre 2024 au 3 janvier 2025 ».
+export function periodPhrase(from, to) {
+  const parse = (day) => {
+    const [y, m, d] = day.split("-").map(Number);
+    return { y, m, d, date: new Date(y, m - 1, d) };
+  };
+  const a = parse(from);
+  const b = parse(to);
+  const dayOf = (x) => (x.d === 1 ? "1er" : String(x.d));
+  const month = (x) => x.date.toLocaleDateString("fr-FR", { month: "long" });
+  const end = `${dayOf(b)} ${month(b)} ${b.y}`;
+  if (from === to) return `le ${end}`;
+  if (a.y !== b.y) return `du ${dayOf(a)} ${month(a)} ${a.y} au ${end}`;
+  if (a.m !== b.m) return `du ${dayOf(a)} ${month(a)} au ${end}`;
+  return `du ${dayOf(a)} au ${end}`;
+}

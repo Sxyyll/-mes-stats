@@ -83,3 +83,13 @@ test("every section can be limited to one platform", async () => {
   // Sans plateforme : tout.
   expect((await fetchClock("all_time")).total).toBe(3);
 });
+
+test("sections can count the listens of chosen days only", async () => {
+  serve();
+  const { fetchTop, fetchRecent } = await import("./stats.js");
+  // Les trois écoutes du fichier sont du 18 novembre 2026.
+  expect((await fetchTop("recordings", { from: "2026-11-18", to: "2026-11-18" })).items[0].count).toBe(2);
+  expect((await fetchTop("recordings", { from: "2026-11-01", to: "2026-11-17" })).items).toEqual([]);
+  expect(await fetchRecent({ range: { from: "2026-11-01", to: "2026-11-17" } })).toEqual([]);
+  expect(await fetchRecent({ range: "four_weeks" })).toHaveLength(3);
+});
