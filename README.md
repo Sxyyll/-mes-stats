@@ -5,6 +5,8 @@ Le site calcule lui-même ses classements, à partir de toutes mes écoutes, une
 
 La **loupe** en haut retrouve n'importe quel titre, artiste ou album (même hors des tops) ; sa fiche donne le nombre d'écoutes depuis toujours et sur la période choisie, la première et la dernière écoute, une barre par mois et les 10 dernières écoutes. Cliquer une carte des tops ouvre la même fiche.
 
+Le menu **période** propose « Cette semaine », « 4 semaines »… et **« Dates choisies… »** : deux cases « Du » et « Au » ouvrent le calendrier du téléphone, et toute la page (chiffres, tops, genres, horloge, écoutes récentes, fiches) ne compte que ces jours-là.
+
 Le menu **plateforme**, à côté de la période, limite toute la page (chiffres, tops, genres, horloge, écoutes récentes, recherche et fiches) à Spotify, Apple Music ou YouTube Music. Le choix **YouTube** montre à part la musique regardée dans l'application YouTube (clips, fancams, émissions) : ces écoutes ne comptent jamais dans « Toutes les plateformes ».
 
 ## 1. D'où viennent les chiffres
