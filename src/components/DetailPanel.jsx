@@ -48,7 +48,8 @@ export default function DetailPanel({ kind, id, range, phrase, onClose }) {
                 </div>
               </div>
               <p className="detail-count">
-                {listens(d.total)} depuis toujours · {number(d.inPeriod)} {phrase}
+                {listens(d.total)} depuis toujours
+                {range !== "all_time" && ` · ${number(d.inPeriod)} ${phrase}`}
               </p>
               {d.first !== null && (
                 <>

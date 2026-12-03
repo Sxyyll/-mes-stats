@@ -14,7 +14,7 @@ npm install
 npm run data       # public/data/listens.json (NODE_USE_ENV_PROXY=1 dans le conteneur Claude) — nécessaire pour npm run dev
 npm run dev        # vraies données
 npm run dev:mock   # données d'exemple hors ligne (VITE_MOCK remplace fetch, cf. src/api/mockFetch.js)
-npm test           # vitest (115 tests)
+npm test           # vitest (116 tests)
 npm run build
 # Sauvegarde ListenBrainz (facultatif) :
 node sync/make-log.js sortie.log   # historique stats.fm → .log

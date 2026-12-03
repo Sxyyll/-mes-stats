@@ -101,3 +101,9 @@ test("moves focus into the dialog", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Supernova" });
   expect(dialog.contains(document.activeElement)).toBe(true);
 });
+
+test("with the all-time period the count is not repeated", async () => {
+  open({ inPeriod: 1234 }, { range: "all_time", phrase: "depuis toujours" });
+  const dialog = await screen.findByRole("dialog", { name: "Supernova" });
+  expect(within(dialog).getByText(/^1\s234 écoutes depuis toujours$/)).toBeInTheDocument();
+});
