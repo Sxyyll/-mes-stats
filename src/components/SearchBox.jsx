@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fetchSearch } from "../api/stats.js";
 import { listens } from "../lib/format.js";
 import Cover from "./Cover.jsx";
@@ -17,10 +17,22 @@ export default function SearchBox({ onOpen }) {
   const [found, setFound] = useState({ status: "idle", data: null });
   const [active, setActive] = useState(0);
   const latest = useRef(0);
+  const root = useRef(null);
 
   const options = found.data ? GROUPS.flatMap(([group]) => found.data[group]) : [];
   const hasQuery = query.trim() !== "";
   const showList = open && hasQuery && found.status !== "error" && options.length > 0;
+
+  // Les résultats restent ouverts quand le clavier du téléphone se cache (bouton ✓) ;
+  // ils se ferment quand on touche ailleurs sur la page.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (e) => {
+      if (root.current && !root.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
 
   function change(value) {
     setQuery(value);
@@ -74,7 +86,7 @@ export default function SearchBox({ onOpen }) {
 
   let index = -1;
   return (
-    <div className="search">
+    <div className="search" ref={root}>
       <svg className="search-icon" viewBox="0 0 16 16" aria-hidden="true">
         <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -94,7 +106,10 @@ export default function SearchBox({ onOpen }) {
         onChange={(e) => change(e.target.value)}
         onKeyDown={onKeyDown}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onBlur={(e) => {
+          // Le curseur part vers un autre élément (Tab…) : on ferme. Clavier caché (✓) : on garde.
+          if (e.relatedTarget && !root.current.contains(e.relatedTarget)) setOpen(false);
+        }}
       />
       {(showList || note) && (
         <div className="search-pop">

@@ -103,3 +103,32 @@ test("shows loading then an error message", async () => {
   await act(async () => fail(Object.assign(new Error("fichier des écoutes injoignable"), { kind: "network" })));
   expect(screen.getByText("Impossible de charger tes écoutes")).toBeInTheDocument();
 });
+
+test("hiding the phone keyboard keeps the results open", async () => {
+  fetchSearch.mockResolvedValue(results);
+  const { input } = setup();
+  type(input, "super");
+  await screen.findByRole("listbox");
+  fireEvent.blur(input); // le bouton ✓ de l'iPhone retire le curseur sans rien toucher d'autre
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
+test("touching elsewhere on the page closes the results, touching them does not", async () => {
+  fetchSearch.mockResolvedValue(results);
+  const { input } = setup();
+  type(input, "super");
+  fireEvent.pointerDown(await screen.findByRole("option", { name: /Grimes/ }));
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+test("moving the focus to something else closes the results", async () => {
+  fetchSearch.mockResolvedValue(results);
+  render(<button type="button">Ailleurs</button>);
+  const { input } = setup();
+  type(input, "super");
+  await screen.findByRole("listbox");
+  fireEvent.blur(input, { relatedTarget: screen.getByRole("button", { name: "Ailleurs" }) });
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
