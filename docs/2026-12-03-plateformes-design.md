@@ -1,6 +1,6 @@
 # Filtre par plateforme — design
 
-En attente de l'accord de Sayyll. Taille : petite fonctionnalité.
+Approuvé par Sayyll le 2026-12-03 (« Vasi »). Taille : petite fonctionnalité.
 
 ## Pourquoi
 Sayyll écoute (ou a écouté) sur trois plateformes : Spotify, Apple Music et YouTube Music, parfois en même temps (été 2025 : Spotify et Apple Music en parallèle). Il veut pouvoir regarder ses stats d'**une seule plateforme**, avec un filtre qui change toute la page, comme la période.
