@@ -1,6 +1,6 @@
 # Recherche — design
 
-En attente de l'accord de Sayyll (2026-12-03). Taille : petite fonctionnalité.
+Approuvé par Sayyll le 2026-12-03 (« oui vas-y »). Taille : petite fonctionnalité.
 
 ## Pourquoi
 Sayyll veut retrouver un titre, un album ou un artiste précis, même s'il n'est pas dans les tops (les carrousels ne montrent que les 100 premiers de la période), et savoir **combien de fois** et **quand** il l'a écouté.
@@ -42,7 +42,7 @@ Sayyll veut retrouver un titre, un album ou un artiste précis, même s'il n'est
 - Dates en français : « 13 mai 2024 » ; la dernière écoute ajoute « il y a 3 jours » ; écoutes listées « 2 déc. 2026 à 21:14 » (heure du navigateur).
 - Barres : le début de chaque année est marqué ; survoler ou toucher une barre affiche « mai 2024 : 120 écoutes ».
 - Fiche : fermée par ✕, Échap, un clic à côté, ou le bouton retour du téléphone ; plein écran sur téléphone.
-- Changer de période pendant que la fiche est ouverte met à jour le chiffre « sur la période ».
+- Le chiffre « sur la période » suit la période choisie au moment d'ouvrir la fiche (la fiche couvre la page : on ne change pas de période pendant qu'elle est ouverte).
 - Les écoutes ajoutées en direct depuis stats.fm comptent, comme partout sur le site.
 - Tant que les écoutes ne sont pas chargées, la loupe affiche « Chargement… » ; si le fichier est injoignable, le message d'erreur habituel.
 
