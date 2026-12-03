@@ -43,60 +43,63 @@ export default function App() {
   const coverMap = useMemo(() => (albums.state === "ok" ? artistCoverMap(albums.data.items) : null), [albums.state, albums.data]);
   const updated = tracks.state === "ok" && tracks.data.lastUpdated;
 
+  // Fiche ouverte : la page derrière devient inerte (ni Tab, ni flèches « champ suivant » du téléphone, ni clic).
   return (
-    <div className="page">
-      <header className="head">
-        <div>
-          <h1>Mes stats</h1>
-          <p className="sub">
-            <a href={`https://stats.fm/${encodeURIComponent(STATSFM_USER)}`}>{USER_NAME}</a>
-            <span> · YouTube Music, Spotify et Apple Music</span>
-          </p>
-        </div>
-        <div className="head-tools">
-          <SearchBox onOpen={openDetail} />
-          <label className="period">
-            <span className="visually-hidden">Période</span>
-            <select aria-label="Période" value={range} onChange={(e) => setRange(e.target.value)}>
-              {RANGES.map((r) => (
-                <option key={r.id} value={r.id}>{r.label}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </header>
+    <>
+      <div className="page" inert={detail ? "" : undefined}>
+        <header className="head">
+          <div>
+            <h1>Mes stats</h1>
+            <p className="sub">
+              <a href={`https://stats.fm/${encodeURIComponent(STATSFM_USER)}`}>{USER_NAME}</a>
+              <span> · YouTube Music, Spotify et Apple Music</span>
+            </p>
+          </div>
+          <div className="head-tools">
+            <SearchBox onOpen={openDetail} />
+            <label className="period">
+              <span className="visually-hidden">Période</span>
+              <select aria-label="Période" value={range} onChange={(e) => setRange(e.target.value)}>
+                {RANGES.map((r) => (
+                  <option key={r.id} value={r.id}>{r.label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </header>
 
-      <StatTiles clock={clock} tracks={tracks} artists={artists} albums={albums} />
+        <StatTiles clock={clock} tracks={tracks} artists={artists} albums={albums} />
 
-      <Section title="Top genres" subtitle={`Tes genres les plus écoutés ${phrase}`}>
-        <SectionBody stat={genres} isEmpty={(d) => !d.genres.length} skeletonHeight={40}>
-          {(d) => <GenreChips genres={d.genres} />}
-        </SectionBody>
-      </Section>
+        <Section title="Top genres" subtitle={`Tes genres les plus écoutés ${phrase}`}>
+          <SectionBody stat={genres} isEmpty={(d) => !d.genres.length} skeletonHeight={40}>
+            {(d) => <GenreChips genres={d.genres} />}
+          </SectionBody>
+        </Section>
 
-      <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} onOpen={openDetail} />
-      <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} onOpen={openDetail} />
-      <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} onOpen={openDetail} />
+        <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} onOpen={openDetail} />
+        <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} onOpen={openDetail} />
+        <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} onOpen={openDetail} />
 
-      <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
-        <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>
-          {(d) => <ListeningClock hours={d.hours} />}
-        </SectionBody>
-      </Section>
+        <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
+          <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>
+            {(d) => <ListeningClock hours={d.hours} />}
+          </SectionBody>
+        </Section>
 
-      <Section title="Écoutes récentes" subtitle="Tes derniers titres écoutés">
-        <RecentList
-          listens={recent.state === "ok" ? recent.data : null}
-          error={!["loading", "ok"].includes(recent.state)}
-          onRetry={recent.retry}
-        />
-      </Section>
+        <Section title="Écoutes récentes" subtitle="Tes derniers titres écoutés">
+          <RecentList
+            listens={recent.state === "ok" ? recent.data : null}
+            error={!["loading", "ok"].includes(recent.state)}
+            onRetry={recent.retry}
+          />
+        </Section>
 
-      {updated && <p className="muted updated">Dernière écoute prise en compte le {day(updated)}</p>}
+        {updated && <p className="muted updated">Dernière écoute prise en compte le {day(updated)}</p>}
+      </div>
 
       {detail && (
         <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={range} phrase={phrase} onClose={closeDetail} />
       )}
-    </div>
+    </>
   );
 }

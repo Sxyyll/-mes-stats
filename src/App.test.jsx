@@ -227,3 +227,14 @@ test("the search box is in the header and opens what it finds", async () => {
   expect(await screen.findByRole("dialog", { name: "aespa" })).toBeInTheDocument();
   expect(fetchDetail).toHaveBeenCalledWith("artist", 0, "four_weeks", expect.anything());
 });
+
+test("while a detail is open, the page behind cannot be reached", async () => {
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  const dialog = await openSupernova();
+  const page = document.querySelector(".page");
+  expect(page.contains(dialog)).toBe(false);
+  expect(page).toHaveAttribute("inert");
+  fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+  expect(page).not.toHaveAttribute("inert");
+  back.mockRestore();
+});
