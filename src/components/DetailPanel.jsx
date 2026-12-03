@@ -9,8 +9,9 @@ import MonthBars from "./MonthBars.jsx";
 const KIND = { track: "Titre", artist: "Artiste", album: "Album" };
 
 // Fiche d'un titre, d'un artiste ou d'un album, par-dessus la page.
-export default function DetailPanel({ kind, id, range, phrase, onClose }) {
-  const stat = useStat((signal) => fetchDetail(kind, id, range, { signal }), [kind, id, range]);
+// platformName : nom de la plateforme choisie (null = toutes).
+export default function DetailPanel({ kind, id, range, phrase, platform = "all", platformName = null, onClose }) {
+  const stat = useStat((signal) => fetchDetail(kind, id, range, { signal, platform }), [kind, id, range, platform]);
   const box = useRef(null);
 
   useEffect(() => {
@@ -48,7 +49,8 @@ export default function DetailPanel({ kind, id, range, phrase, onClose }) {
                 </div>
               </div>
               <p className="detail-count">
-                {listens(d.total)} depuis toujours
+                {listens(d.total)}
+                {platformName && ` sur ${platformName}`} depuis toujours
                 {range !== "all_time" && ` · ${number(d.inPeriod)} ${phrase}`}
               </p>
               {d.first !== null && (

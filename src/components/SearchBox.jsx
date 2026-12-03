@@ -9,8 +9,8 @@ const GROUPS = [
   ["albums", "Albums"],
 ];
 
-// Loupe : cherche dans toutes les écoutes ; ↑ ↓ choisissent, Entrée ou un clic ouvre la fiche.
-export default function SearchBox({ onOpen }) {
+// Loupe : cherche dans les écoutes de la plateforme choisie ; ↑ ↓ choisissent, Entrée ou un clic ouvre la fiche.
+export default function SearchBox({ onOpen, platform = "all" }) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -34,16 +34,25 @@ export default function SearchBox({ onOpen }) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
+  // Nouvelle plateforme : mêmes mots, résultats de cette plateforme (la liste reste ouverte ou fermée).
+  useEffect(() => {
+    if (query.trim()) lookUp(query);
+  }, [platform]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function change(value) {
     setQuery(value);
     setOpen(true);
+    lookUp(value);
+  }
+
+  function lookUp(value) {
     const n = ++latest.current;
     if (!value.trim()) {
       setFound({ status: "idle", data: null });
       return;
     }
     setFound((f) => ({ ...f, status: "loading" }));
-    fetchSearch(value).then(
+    fetchSearch(value, { platform }).then(
       (data) => {
         if (n !== latest.current) return;
         setFound({ status: "ok", data });

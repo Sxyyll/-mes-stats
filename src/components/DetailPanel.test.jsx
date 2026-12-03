@@ -107,3 +107,10 @@ test("with the all-time period the count is not repeated", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Supernova" });
   expect(within(dialog).getByText(/^1\s234 écoutes depuis toujours$/)).toBeInTheDocument();
 });
+
+test("says which platform the counts are for", async () => {
+  open({}, { platform: "s", platformName: "Spotify" });
+  const dialog = await screen.findByRole("dialog", { name: "Supernova" });
+  expect(within(dialog).getByText(/écoutes sur Spotify depuis toujours/)).toBeInTheDocument();
+  expect(fetchDetail).toHaveBeenCalledWith("track", 7, "four_weeks", expect.objectContaining({ platform: "s" }));
+});

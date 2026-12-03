@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE } from "./config.js";
+import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE, PLATFORMS, DEFAULT_PLATFORM } from "./config.js";
 import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
 import { useStat } from "./hooks/useStat.js";
 import { artistCoverMap } from "./lib/artwork.js";
@@ -16,13 +16,15 @@ import DetailPanel from "./components/DetailPanel.jsx";
 export default function App() {
   const [range, setRange] = useState(DEFAULT_RANGE);
   const phrase = RANGES.find((r) => r.id === range).phrase;
+  const [platform, setPlatform] = useState(DEFAULT_PLATFORM);
+  const platformName = platform === "all" ? null : PLATFORMS.find((p) => p.id === platform).label;
 
-  const tracks = useStat((signal) => fetchTop("recordings", range, { signal }), [range]);
-  const artists = useStat((signal) => fetchTop("artists", range, { signal }), [range]);
-  const albums = useStat((signal) => fetchTop("release-groups", range, { signal }), [range]);
-  const clock = useStat((signal) => fetchClock(range, { signal }), [range]);
-  const genres = useStat((signal) => fetchGenres(range, { signal }), [range]);
-  const recent = useStat((signal) => fetchRecent({ signal }), []);
+  const tracks = useStat((signal) => fetchTop("recordings", range, { signal, platform }), [range, platform]);
+  const artists = useStat((signal) => fetchTop("artists", range, { signal, platform }), [range, platform]);
+  const albums = useStat((signal) => fetchTop("release-groups", range, { signal, platform }), [range, platform]);
+  const clock = useStat((signal) => fetchClock(range, { signal, platform }), [range, platform]);
+  const genres = useStat((signal) => fetchGenres(range, { signal, platform }), [range, platform]);
+  const recent = useStat((signal) => fetchRecent({ signal, platform }), [platform]);
 
   // Fiche ouverte ({ kind, id }) ; le bouton retour du téléphone la ferme.
   const [detail, setDetail] = useState(null);
@@ -56,12 +58,20 @@ export default function App() {
             </p>
           </div>
           <div className="head-tools">
-            <SearchBox onOpen={openDetail} />
+            <SearchBox onOpen={openDetail} platform={platform} />
             <label className="period">
               <span className="visually-hidden">Période</span>
               <select aria-label="Période" value={range} onChange={(e) => setRange(e.target.value)}>
                 {RANGES.map((r) => (
                   <option key={r.id} value={r.id}>{r.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="period">
+              <span className="visually-hidden">Plateforme</span>
+              <select aria-label="Plateforme" value={platform} onChange={(e) => setPlatform(e.target.value)}>
+                {PLATFORMS.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
                 ))}
               </select>
             </label>
@@ -98,7 +108,7 @@ export default function App() {
       </div>
 
       {detail && (
-        <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={range} phrase={phrase} onClose={closeDetail} />
+        <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={range} phrase={phrase} platform={platform} platformName={platformName} onClose={closeDetail} />
       )}
     </>
   );

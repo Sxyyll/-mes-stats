@@ -28,7 +28,7 @@ test("typing shows titles, artists and albums with their listens", async () => {
   const { input } = setup();
   type(input, "super");
   const list = await screen.findByRole("listbox");
-  expect(fetchSearch).toHaveBeenLastCalledWith("super");
+  expect(fetchSearch).toHaveBeenLastCalledWith("super", { platform: "all" });
   expect(within(list).getByRole("group", { name: "Titres" })).toBeInTheDocument();
   expect(within(list).queryByRole("group", { name: "Artistes" })).toBeNull();
   expect(within(list).getByRole("group", { name: "Albums" })).toBeInTheDocument();
@@ -130,5 +130,33 @@ test("moving the focus to something else closes the results", async () => {
   type(input, "super");
   await screen.findByRole("listbox");
   fireEvent.blur(input, { relatedTarget: screen.getByRole("button", { name: "Ailleurs" }) });
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+test("searches on the chosen platform and searches again when it changes", async () => {
+  fetchSearch.mockResolvedValueOnce(results).mockResolvedValueOnce({ ...none, artists: [hit("artist", 1, "aespa", 12)] });
+  const onOpen = vi.fn();
+  const { rerender } = render(<SearchBox onOpen={onOpen} platform="s" />);
+  expect(fetchSearch).not.toHaveBeenCalled();
+  type(screen.getByRole("combobox", { name: "Chercher un titre, un artiste ou un album" }), "ae");
+  await screen.findByRole("option", { name: /Supernova \(Grimes Remix\)/ });
+  expect(fetchSearch).toHaveBeenLastCalledWith("ae", { platform: "s" });
+  rerender(<SearchBox onOpen={onOpen} platform="a" />);
+  expect(await screen.findByRole("option", { name: /aespa/ })).toBeInTheDocument();
+  expect(fetchSearch).toHaveBeenLastCalledWith("ae", { platform: "a" });
+  expect(screen.queryByRole("option", { name: /Supernova/ })).toBeNull();
+});
+
+test("a new platform does not open results that were closed", async () => {
+  fetchSearch.mockResolvedValue(results);
+  const onOpen = vi.fn();
+  const { rerender } = render(<SearchBox onOpen={onOpen} platform="s" />);
+  type(screen.getByRole("combobox", { name: "Chercher un titre, un artiste ou un album" }), "super");
+  await screen.findByRole("listbox");
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("listbox")).toBeNull();
+  rerender(<SearchBox onOpen={onOpen} platform="y" />);
+  await act(async () => {});
+  expect(fetchSearch).toHaveBeenLastCalledWith("super", { platform: "y" });
   expect(screen.queryByRole("listbox")).toBeNull();
 });

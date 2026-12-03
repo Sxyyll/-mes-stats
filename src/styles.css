@@ -121,4 +121,4 @@ button{cursor:pointer}
 .search-option{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;cursor:pointer}
 .search-option[aria-selected=true]{background:var(--surface-2)}
 .search-note{margin:0;padding:10px;color:var(--muted);font-size:14px}
-@media (max-width:600px){.head-tools{width:100%}.search{flex:1 1 180px;width:auto}.period select{min-width:0}}
+@media (max-width:600px){.head-tools{width:100%}.search{flex:1 1 180px;width:auto}.period{flex:1 1 100%}.period select{min-width:0;width:100%}}

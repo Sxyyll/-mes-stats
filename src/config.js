@@ -13,3 +13,13 @@ export const RANGES = [
 ];
 
 export const DEFAULT_RANGE = "four_weeks";
+
+// Plateformes (lettres du fichier des écoutes, voir sync/platforms.js).
+export const PLATFORMS = [
+  { id: "all", label: "Toutes les plateformes" },
+  { id: "s", label: "Spotify" },
+  { id: "a", label: "Apple Music" },
+  { id: "y", label: "YouTube Music" },
+];
+
+export const DEFAULT_PLATFORM = "all";

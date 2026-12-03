@@ -5,6 +5,8 @@ Le site calcule lui-même ses classements, à partir de toutes mes écoutes, une
 
 La **loupe** en haut retrouve n'importe quel titre, artiste ou album (même hors des tops) ; sa fiche donne le nombre d'écoutes depuis toujours et sur la période choisie, la première et la dernière écoute, une barre par mois et les 10 dernières écoutes. Cliquer une carte des tops ouvre la même fiche.
 
+Le menu **plateforme**, à côté de la période, limite toute la page (chiffres, tops, genres, horloge, écoutes récentes, recherche et fiches) à Spotify, Apple Music ou YouTube Music.
+
 ## 1. D'où viennent les chiffres
 
 - **Spotify et Apple Music (iPhone et ordi)** : mon profil **stats.fm** (`sayyll`). Il doit rester **public**.

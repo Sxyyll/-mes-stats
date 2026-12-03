@@ -238,3 +238,23 @@ test("while a detail is open, the page behind cannot be reached", async () => {
   expect(page).not.toHaveAttribute("inert");
   back.mockRestore();
 });
+
+test("the platform menu reloads every section and the details for that platform", async () => {
+  defaults({ tracks: ok([supernova], 413) });
+  fetchDetail.mockResolvedValue(supernovaDetail);
+  render(<App />);
+  const menu = screen.getByRole("combobox", { name: "Plateforme" });
+  expect(menu).toHaveValue("all");
+  expect([...menu.options].map((o) => o.text)).toEqual(["Toutes les plateformes", "Spotify", "Apple Music", "YouTube Music"]);
+  fireEvent.change(menu, { target: { value: "s" } });
+  await within(section("Top titres")).findByRole("button", { name: /Supernova/ });
+  const spotify = expect.objectContaining({ platform: "s" });
+  for (const e of ["recordings", "artists", "release-groups"]) expect(fetchTop).toHaveBeenCalledWith(e, "four_weeks", spotify);
+  expect(fetchClock).toHaveBeenCalledWith("four_weeks", spotify);
+  expect(fetchGenres).toHaveBeenCalledWith("four_weeks", spotify);
+  expect(fetchRecent).toHaveBeenCalledWith(spotify);
+  fireEvent.click(within(section("Top titres")).getByRole("button", { name: /Supernova/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Supernova" });
+  expect(fetchDetail).toHaveBeenCalledWith("track", 7, "four_weeks", spotify);
+  expect(await within(dialog).findByText(/écoutes sur Spotify depuis toujours/)).toBeInTheDocument();
+});
