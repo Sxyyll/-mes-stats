@@ -3,7 +3,7 @@ import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE, PLATFORMS, DEFAULT_PLAT
 import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
 import { useStat } from "./hooks/useStat.js";
 import { artistCoverMap } from "./lib/artwork.js";
-import { day } from "./lib/format.js";
+import { day, isoDay, periodPhrase } from "./lib/format.js";
 import Section, { SectionBody } from "./components/Section.jsx";
 import Carousel from "./components/Carousel.jsx";
 import StatTiles from "./components/StatTiles.jsx";
@@ -12,19 +12,27 @@ import ListeningClock from "./components/ListeningClock.jsx";
 import RecentList from "./components/RecentList.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import DetailPanel from "./components/DetailPanel.jsx";
+import DateRange from "./components/DateRange.jsx";
 
 export default function App() {
   const [range, setRange] = useState(DEFAULT_RANGE);
-  const phrase = RANGES.find((r) => r.id === range).phrase;
+  // Jours choisis sur le calendrier : au départ, les 4 dernières semaines (aujourd'hui compris).
+  const [dates, setDates] = useState(() => {
+    const today = new Date();
+    return { from: isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 27)), to: isoDay(today) };
+  });
+  // Période demandée aux sections : un identifiant de RANGES, ou les jours choisis.
+  const period = range === "custom" ? dates : range;
+  const phrase = range === "custom" ? periodPhrase(dates.from, dates.to) : RANGES.find((r) => r.id === range).phrase;
   const [platform, setPlatform] = useState(DEFAULT_PLATFORM);
   const platformName = platform === "all" ? null : PLATFORMS.find((p) => p.id === platform).label;
 
-  const tracks = useStat((signal) => fetchTop("recordings", range, { signal, platform }), [range, platform]);
-  const artists = useStat((signal) => fetchTop("artists", range, { signal, platform }), [range, platform]);
-  const albums = useStat((signal) => fetchTop("release-groups", range, { signal, platform }), [range, platform]);
-  const clock = useStat((signal) => fetchClock(range, { signal, platform }), [range, platform]);
-  const genres = useStat((signal) => fetchGenres(range, { signal, platform }), [range, platform]);
-  const recent = useStat((signal) => fetchRecent({ signal, platform }), [platform]);
+  const tracks = useStat((signal) => fetchTop("recordings", period, { signal, platform }), [period, platform]);
+  const artists = useStat((signal) => fetchTop("artists", period, { signal, platform }), [period, platform]);
+  const albums = useStat((signal) => fetchTop("release-groups", period, { signal, platform }), [period, platform]);
+  const clock = useStat((signal) => fetchClock(period, { signal, platform }), [period, platform]);
+  const genres = useStat((signal) => fetchGenres(period, { signal, platform }), [period, platform]);
+  const recent = useStat((signal) => fetchRecent({ signal, platform, range: period }), [period, platform]);
 
   // Fiche ouverte ({ kind, id }) ; le bouton retour du téléphone la ferme.
   const [detail, setDetail] = useState(null);
@@ -44,6 +52,11 @@ export default function App() {
 
   const coverMap = useMemo(() => (albums.state === "ok" ? artistCoverMap(albums.data.items) : null), [albums.state, albums.data]);
   const updated = tracks.state === "ok" && tracks.data.lastUpdated;
+  // Le calendrier va du jour de la première écoute à aujourd'hui ; ce jour est gardé pendant que les tops se recalculent.
+  const [firstDay, setFirstDay] = useState();
+  useEffect(() => {
+    if (tracks.state === "ok" && tracks.data.firstListen) setFirstDay(isoDay(new Date(tracks.data.firstListen * 1000)));
+  }, [tracks.state, tracks.data]);
 
   // Fiche ouverte : la page derrière devient inerte (ni Tab, ni flèches « champ suivant » du téléphone, ni clic).
   return (
@@ -75,6 +88,7 @@ export default function App() {
                 ))}
               </select>
             </label>
+            {range === "custom" && <DateRange value={dates} min={firstDay} max={isoDay(new Date())} onChange={setDates} />}
           </div>
         </header>
 
@@ -108,7 +122,7 @@ export default function App() {
       </div>
 
       {detail && (
-        <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={range} phrase={phrase} platform={platform} platformName={platformName} onClose={closeDetail} />
+        <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={period} phrase={phrase} platform={platform} platformName={platformName} onClose={closeDetail} />
       )}
     </>
   );

@@ -44,6 +44,42 @@ test("changing the period refetches every section for that range", async () => {
   expect(screen.getByText("Tes titres les plus écoutés ces 6 derniers mois")).toBeInTheDocument();
 });
 
+// Jour local « AAAA-MM-JJ », comme les cases de date.
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+test("choosing dates on the calendar reloads every section for those days", async () => {
+  defaults();
+  render(<App />);
+  await screen.findByText("Supernova");
+  expect(screen.queryByLabelText("Du")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "custom" } });
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 27);
+  expect(screen.getByLabelText("Du")).toHaveValue(isoDay(start));
+  expect(screen.getByLabelText("Au")).toHaveValue(isoDay(today));
+  expect(screen.getByLabelText("Au")).toHaveAttribute("max", isoDay(today));
+  fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2025-03-01" } });
+  fireEvent.change(screen.getByLabelText("Au"), { target: { value: "2025-04-15" } });
+  const days = { from: "2025-03-01", to: "2025-04-15" };
+  await screen.findByText("Tes titres les plus écoutés du 1er mars au 15 avril 2025");
+  for (const e of ["recordings", "artists", "release-groups"]) expect(fetchTop).toHaveBeenCalledWith(e, days, expect.anything());
+  expect(fetchClock).toHaveBeenCalledWith(days, expect.anything());
+  expect(fetchGenres).toHaveBeenCalledWith(days, expect.anything());
+  expect(fetchRecent).toHaveBeenCalledWith(expect.objectContaining({ range: days }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "four_weeks" } });
+  expect(screen.queryByLabelText("Du")).toBeNull();
+  await screen.findByText("Supernova");
+});
+
+test("the calendar starts on the day of the first listen", async () => {
+  defaults({ tracks: { ...ok([item(1, "Supernova", 42)], 413), firstListen: new Date(2018, 6, 28, 21).getTime() / 1000 } });
+  render(<App />);
+  await screen.findByText("Supernova");
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "custom" } });
+  expect(screen.getByLabelText("Du")).toHaveAttribute("min", "2018-07-28");
+  await screen.findByText("Supernova");
+});
+
 test("tiles show listens and distinct tracks, artists and albums", async () => {
   defaults();
   render(<App />);
@@ -197,6 +233,19 @@ test("clicking a top card opens its detail for the chosen period", async () => {
   expect(await openSupernova()).toBeInTheDocument();
   expect(fetchDetail).toHaveBeenCalledWith("track", 7, "four_weeks", expect.anything());
   expect(window.history.state).toMatchObject({ fiche: true });
+});
+
+test("the detail follows the chosen dates", async () => {
+  defaults({ tracks: ok([supernova], 413) });
+  fetchDetail.mockResolvedValue(supernovaDetail);
+  render(<App />);
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "custom" } });
+  fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2025-03-01" } });
+  fireEvent.change(screen.getByLabelText("Au"), { target: { value: "2025-04-15" } });
+  fireEvent.click(await within(section("Top titres")).findByRole("button", { name: /Supernova/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Supernova" });
+  expect(fetchDetail).toHaveBeenCalledWith("track", 7, { from: "2025-03-01", to: "2025-04-15" }, expect.anything());
+  expect(await within(dialog).findByText(/42 du 1er mars au 15 avril 2025/)).toBeInTheDocument();
 });
 
 test("the phone back button closes the detail", async () => {

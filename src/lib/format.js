@@ -56,3 +56,9 @@ export function periodPhrase(from, to) {
   if (a.m !== b.m) return `du ${dayOf(a)} ${month(a)} au ${end}`;
   return `du ${dayOf(a)} au ${end}`;
 }
+
+// Jour local « AAAA-MM-JJ » (valeur des cases de date).
+export function isoDay(date) {
+  const two = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}

@@ -10,6 +10,7 @@ export const RANGES = [
   { id: "half_yearly", label: "6 mois", phrase: "ces 6 derniers mois" },
   { id: "this_year", label: "Cette année", phrase: "cette année" },
   { id: "all_time", label: "Depuis toujours", phrase: "depuis toujours" },
+  { id: "custom", label: "Dates choisies…" }, // deux cases de date ; la phrase vient des jours choisis
 ];
 
 export const DEFAULT_RANGE = "four_weeks";
