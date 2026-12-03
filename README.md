@@ -5,12 +5,13 @@ Le site calcule lui-même ses classements, à partir de toutes mes écoutes, une
 
 La **loupe** en haut retrouve n'importe quel titre, artiste ou album (même hors des tops) ; sa fiche donne le nombre d'écoutes depuis toujours et sur la période choisie, la première et la dernière écoute, une barre par mois et les 10 dernières écoutes. Cliquer une carte des tops ouvre la même fiche.
 
-Le menu **plateforme**, à côté de la période, limite toute la page (chiffres, tops, genres, horloge, écoutes récentes, recherche et fiches) à Spotify, Apple Music ou YouTube Music.
+Le menu **plateforme**, à côté de la période, limite toute la page (chiffres, tops, genres, horloge, écoutes récentes, recherche et fiches) à Spotify, Apple Music ou YouTube Music. Le choix **YouTube** montre à part la musique regardée dans l'application YouTube (clips, fancams, émissions) : ces écoutes ne comptent jamais dans « Toutes les plateformes ».
 
 ## 1. D'où viennent les chiffres
 
 - **Spotify et Apple Music (iPhone et ordi)** : mon profil **stats.fm** (`sayyll`). Il doit rester **public**.
 - **YouTube Music** : mon historique (31 418 écoutes, décembre 2023 → décembre 2026), rangé dans `data/youtube-music.json`. Pour ajouter les écoutes d'un nouvel export Google Takeout : `python3 tools/ytm_to_scrobblerlog.py watch-history.json sortie.log` puis `node sync/add-ytm.js sortie.log` (seules les écoutes après la dernière déjà rangée sont ajoutées).
+- **YouTube** (à part) : la musique regardée dans l'application YouTube, rangée dans `data/youtube.json` (2 263 écoutes, décembre 2022 → novembre 2026 : clips, fancams, passages en émission, chansons « Topic » ; sans shorts, coulisses, reprises, vidéos quittées en moins de 30 s ni chaîne Fancam Bot). Pour un nouvel export Google Takeout : `npm run data` puis `node sync/add-youtube.js watch-history.json`.
 
 Chaque nuit (vers 5 h), la mise en ligne refait le fichier de toutes les écoutes (`public/data/listens.json`, environ 305 000 écoutes, 1,4 Mo compressé). En ouvrant le site, il ajoute les écoutes que stats.fm a enregistrées depuis : les classements sont à jour à quelques minutes près, sans attendre.
 
@@ -38,7 +39,7 @@ Ensuite, chaque fois que tu modifies un fichier sur GitHub, le site se remet en 
 
 ## Changer de profil
 
-Ouvre `src/config.js` et change les lignes `USER_NAME` (le nom affiché) et `STATSFM_USER` (le pseudo stats.fm). Le fichier `data/youtube-music.json` contient mon historique YouTube Music : vide sa liste (`{"listens":[]}`) pour un autre profil.
+Ouvre `src/config.js` et change les lignes `USER_NAME` (le nom affiché) et `STATSFM_USER` (le pseudo stats.fm). Le fichier `data/youtube-music.json` contient mon historique YouTube Music : vide sa liste (`{"listens":[]}`) pour un autre profil, de même que `data/youtube.json`.
 
 ## Pour bidouiller sur ton ordinateur (facultatif)
 
