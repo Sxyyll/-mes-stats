@@ -1,12 +1,13 @@
 // Le site lit le fichier des écoutes une seule fois, puis calcule chaque section.
 const file = {
-  v: 1,
+  v: 2,
   cutoff: 1796000000,
   artists: [["aespa", "aespa.jpg", ["k-pop"], 1], ["WINTER", "", ["k-pop"], 2]],
   albums: [["Whiplash", "w.jpg", 0, 7]],
   tracks: [["Whiplash", [0], 0, 11], ["Spark", [1], -1, 12]],
   t: [1795000000, 600, 600],
   k: [0, 1, 0],
+  p: "sya", // Whiplash sur Spotify, Spark sur YouTube Music, Whiplash sur Apple Music
 };
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 
@@ -69,4 +70,16 @@ test("search and details read the same file", async () => {
   const { fetchSearch, fetchDetail } = await import("./stats.js");
   expect((await fetchSearch("whip")).tracks[0]).toMatchObject({ kind: "track", id: 0, name: "Whiplash", count: 2 });
   expect(await fetchDetail("artist", 0, "all_time")).toMatchObject({ name: "aespa", total: 2, inPeriod: 2, last: 1795001200 });
+});
+
+test("every section can be limited to one platform", async () => {
+  serve();
+  const { fetchTop, fetchClock, fetchRecent, fetchSearch, fetchDetail } = await import("./stats.js");
+  expect((await fetchClock("all_time", { platform: "s" })).total).toBe(1);
+  expect((await fetchTop("artists", "all_time", { platform: "y" })).items.map((i) => i.name)).toEqual(["WINTER"]);
+  expect((await fetchSearch("whip", { platform: "a" })).tracks[0].count).toBe(1);
+  expect((await fetchDetail("artist", 0, "all_time", { platform: "s" })).total).toBe(1);
+  expect((await fetchRecent({ platform: "y" }))[0].track).toBe("Spark");
+  // Sans plateforme : tout.
+  expect((await fetchClock("all_time")).total).toBe(3);
 });
