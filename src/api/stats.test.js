@@ -24,8 +24,8 @@ test("fetchTop ranks artists from the listens file, with their photo", async () 
   const { fetchTop } = await import("./stats.js");
   const res = await fetchTop("artists", "all_time", { signal: new AbortController().signal });
   expect(res.items).toEqual([
-    { rank: 1, name: "aespa", artist: null, count: 2, cover: "aespa.jpg" },
-    { rank: 2, name: "WINTER", artist: null, count: 1, cover: null },
+    { rank: 1, kind: "artist", id: 0, name: "aespa", artist: null, count: 2, cover: "aespa.jpg" },
+    { rank: 2, kind: "artist", id: 1, name: "WINTER", artist: null, count: 1, cover: null },
   ]);
   expect(res.total).toBe(2);
 });
@@ -39,7 +39,7 @@ test("every section reads the same file, downloaded once", async () => {
     fetchGenres("all_time"),
     fetchRecent(),
   ]);
-  expect(albums.items).toEqual([{ rank: 1, name: "Whiplash", artist: "aespa", count: 2, cover: "w.jpg" }]);
+  expect(albums.items).toEqual([{ rank: 1, kind: "album", id: 0, name: "Whiplash", artist: "aespa", count: 2, cover: "w.jpg" }]);
   expect(clock.total).toBe(3);
   expect(genres.genres).toEqual([{ name: "k-pop", count: 3 }]);
   expect(recent[0]).toMatchObject({ at: 1795001200, track: "Whiplash", artist: "aespa" });
@@ -62,4 +62,11 @@ test("a missing listens file rejects with kind network, and the next try downloa
   fail = false;
   await expect(fetchTop("recordings", "all_time")).resolves.toMatchObject({ total: 2 });
   expect(fetch.mock.calls.filter(([u]) => u === "./data/listens.json")).toHaveLength(2);
+});
+
+test("search and details read the same file", async () => {
+  serve();
+  const { fetchSearch, fetchDetail } = await import("./stats.js");
+  expect((await fetchSearch("whip")).tracks[0]).toMatchObject({ kind: "track", id: 0, name: "Whiplash", count: 2 });
+  expect(await fetchDetail("artist", 0, "all_time")).toMatchObject({ name: "aespa", total: 2, inPeriod: 2, last: 1795001200 });
 });

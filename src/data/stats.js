@@ -44,10 +44,10 @@ function firstIndex(ds, from) {
   return lo;
 }
 
-const collator = new Intl.Collator("fr");
+export const collator = new Intl.Collator("fr");
 // Nom donné par stats.fm aux titres qu'il n'a pas reconnus : l'écoute compte, mais pas dans le top titres.
-const UNKNOWN_TITLE = "Unknown track name";
-const artistNames = (ds, t) => t.artists.map((a) => ds.artists[a].name).join(", ");
+export const UNKNOWN_TITLE = "Unknown track name";
+export const artistNames = (ds, t) => t.artists.map((a) => ds.artists[a].name).join(", ");
 
 function ranked(counts, describe) {
   const rows = [...counts].map(([key, count]) => ({ ...describe(key), count }));
@@ -72,14 +72,14 @@ export function top(ds, entity, from) {
   if (entity === "recordings") {
     items = ranked(counts, (ti) => {
       const t = ds.tracks[ti];
-      return { name: t.title, artist: artistNames(ds, t), cover: t.album >= 0 ? ds.albums[t.album].image || null : null };
+      return { kind: "track", id: ti, name: t.title, artist: artistNames(ds, t), cover: t.album >= 0 ? ds.albums[t.album].image || null : null };
     });
   } else if (entity === "artists") {
-    items = ranked(counts, (ai) => ({ name: ds.artists[ai].name, artist: null, cover: ds.artists[ai].image || null }));
+    items = ranked(counts, (ai) => ({ kind: "artist", id: ai, name: ds.artists[ai].name, artist: null, cover: ds.artists[ai].image || null }));
   } else {
     items = ranked(counts, (bi) => {
       const al = ds.albums[bi];
-      return { name: al.name, artist: al.artist >= 0 ? ds.artists[al.artist].name : null, cover: al.image || null };
+      return { kind: "album", id: bi, name: al.name, artist: al.artist >= 0 ? ds.artists[al.artist].name : null, cover: al.image || null };
     });
   }
   return { status: "ok", lastUpdated: ds.at.length ? ds.at[ds.at.length - 1] : null, total: counts.size, items };

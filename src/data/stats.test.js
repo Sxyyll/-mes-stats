@@ -57,9 +57,9 @@ test("top tracks are ranked by count then name, with artist and album cover", ()
     lastUpdated: monday + 7200,
     total: 3,
     items: [
-      { rank: 1, name: "Girls", artist: "aespa", count: 2, cover: "girls.jpg" },
-      { rank: 2, name: "Drama", artist: "aespa", count: 1, cover: null },
-      { rank: 3, name: "Supernova", artist: "aespa, nævis", count: 1, cover: "girls.jpg" },
+      { rank: 1, kind: "track", id: 0, name: "Girls", artist: "aespa", count: 2, cover: "girls.jpg" },
+      { rank: 2, kind: "track", id: 2, name: "Drama", artist: "aespa", count: 1, cover: null },
+      { rank: 3, kind: "track", id: 1, name: "Supernova", artist: "aespa, nævis", count: 1, cover: "girls.jpg" },
     ],
   });
 });
@@ -67,8 +67,8 @@ test("top tracks are ranked by count then name, with artist and album cover", ()
 test("a listen with two artists counts once for each artist, once in the total", () => {
   const artists = top(data, "artists", null);
   expect(artists.items).toEqual([
-    { rank: 1, name: "aespa", artist: null, count: 4, cover: "aespa.jpg" },
-    { rank: 2, name: "nævis", artist: null, count: 1, cover: null },
+    { rank: 1, kind: "artist", id: 0, name: "aespa", artist: null, count: 4, cover: "aespa.jpg" },
+    { rank: 2, kind: "artist", id: 1, name: "nævis", artist: null, count: 1, cover: null },
   ]);
   expect(artists.total).toBe(2);
   expect(clock(data, null).total).toBe(4);
@@ -76,7 +76,7 @@ test("a listen with two artists counts once for each artist, once in the total",
 
 test("top albums ignore listens without an album", () => {
   const albums = top(data, "release-groups", null);
-  expect(albums.items).toEqual([{ rank: 1, name: "Girls", artist: "aespa", count: 3, cover: "girls.jpg" }]);
+  expect(albums.items).toEqual([{ rank: 1, kind: "album", id: 0, name: "Girls", artist: "aespa", count: 3, cover: "girls.jpg" }]);
   expect(albums.total).toBe(1);
 });
 
