@@ -17,3 +17,24 @@ export function ago(unixSeconds, now = Date.now()) {
 export function day(unixSeconds) {
   return new Date(unixSeconds * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
+
+export function number(n) {
+  return nf.format(n);
+}
+
+// « 13 mai 2024 »
+export function fullDate(unixSeconds) {
+  return new Date(unixSeconds * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+// « 2 déc. 2026 à 21:14 »
+export function dateTime(unixSeconds) {
+  const d = new Date(unixSeconds * 1000);
+  const date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  return `${date} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+// month : 0 = janvier. « mai 2024 »
+export function monthName(year, month) {
+  return new Date(year, month, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+}

@@ -83,3 +83,27 @@ button{cursor:pointer}
 .skeleton{border-radius:8px;background:linear-gradient(90deg,var(--surface),#33343b,var(--surface));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton{animation:none}.cards{scroll-behavior:auto}}
+
+.detail-backdrop{position:fixed;inset:0;z-index:20;background:rgba(8,8,10,.72);display:grid;place-items:center;padding:24px 16px}
+.detail{position:relative;width:min(560px,100%);max-height:calc(100dvh - 48px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.detail:focus{outline:none}
+.detail-close{position:absolute;top:14px;right:14px;font-size:16px}
+.detail-head{display:flex;gap:16px;align-items:center;margin-right:44px}
+.detail-kind{margin:0;color:var(--mint);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.detail h2{font:800 clamp(20px,3vw,26px)/1.15 Sora,Inter,sans-serif;margin:2px 0;overflow-wrap:anywhere}
+.detail-artist{margin:0;color:var(--muted)}
+.detail-count{margin:22px 0 6px;font-weight:700;font-variant-numeric:tabular-nums}
+.detail-dates{margin:0;color:var(--muted);font-size:14px}
+.detail h3{font:800 16px/1.2 Sora,Inter,sans-serif;margin:24px 0 6px}
+.detail-recent .row{min-height:40px}
+.detail-recent .row>.name{font-weight:500}
+.bars-fig{margin:20px 0 0}
+.bars{display:flex;align-items:stretch;height:90px;border-bottom:1px solid var(--line)}
+.bar{flex:1 1 0;display:flex;align-items:flex-end;padding:0 .5px;cursor:pointer}
+.bar.year-start{box-shadow:inset 1px 0 0 var(--line)}
+.bar-fill{width:100%;background:var(--mint);border-radius:2px 2px 0 0}
+.bar.on .bar-fill{background:var(--ink)}
+.bars-years{display:flex;color:var(--muted);font-size:11px;margin-top:4px}
+.bars-years span{flex-basis:0;overflow:hidden;white-space:nowrap}
+.bars-fig figcaption{color:var(--muted);font-size:13px;margin-top:6px}
+@media (max-width:600px){.detail-backdrop{padding:0}.detail{width:100%;height:100%;max-height:none;border:0;border-radius:0;padding:20px 16px}}
