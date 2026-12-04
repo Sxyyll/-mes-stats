@@ -27,7 +27,7 @@ const ytm = [
 
 test("buildDataset merges stats.fm and YouTube Music listens into compact tables", () => {
   const { data, report } = buildDataset({ streams, catalog, ytm, cutoff });
-  expect(report).toEqual({ listens: 3, ytmDuplicates: 1, dropped: 1, platforms: { s: 2, a: 0, y: 1, v: 0 } });
+  expect(report).toEqual({ listens: 3, ytmDuplicates: 1, dropped: 1, platforms: { s: 2, a: 0, y: 1, v: 0 }, datedAlbums: 1 });
   expect(data.v).toBe(2);
   expect(data.cutoff).toBe(cutoff);
   const a = (name) => data.artists.findIndex((x) => x[0] === name);

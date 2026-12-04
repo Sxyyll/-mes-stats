@@ -7,6 +7,8 @@ La **loupe** en haut retrouve n'importe quel titre, artiste ou album (même hors
 
 Le menu **période** propose « Cette semaine », « 4 semaines »… et **« Dates choisies… »** : deux cases « Du » et « Au » ouvrent le calendrier du téléphone, et toute la page (chiffres, tops, genres, horloge, écoutes récentes, fiches) ne compte que ces jours-là.
 
+Le bouton **« Ton récap »**, en haut, ouvre une page façon Spotify Wrapped / Apple Music Replay (adresse `…/#recap`) : une année au choix (2018 → aujourd'hui) avec ses chiffres comparés à l'année d'avant (aux mêmes dates pour l'année en cours), une ligne par mois avec son n°1, les tops 5 avec leur place de l'année d'avant, les genres, les découvertes, les records (jour, mois, plus longue série avec ton artiste n°1), l'âge de ta musique (d'après l'année de sortie des albums) et « Tes années » pour voir l'évolution. Toucher une année, un titre, un artiste ou un album y mène ; le menu des plateformes marche aussi là.
+
 Le menu **plateforme**, à côté de la période, limite toute la page (chiffres, tops, genres, horloge, écoutes récentes, recherche et fiches) à Spotify, Apple Music ou YouTube Music. Le choix **YouTube** montre à part la musique regardée dans l'application YouTube (clips, fancams, émissions) : ces écoutes ne comptent jamais dans « Toutes les plateformes ».
 
 ## 1. D'où viennent les chiffres
@@ -15,7 +17,7 @@ Le menu **plateforme**, à côté de la période, limite toute la page (chiffres
 - **YouTube Music** : mon historique (31 418 écoutes, décembre 2023 → décembre 2026), rangé dans `data/youtube-music.json`. Pour ajouter les écoutes d'un nouvel export Google Takeout : `python3 tools/ytm_to_scrobblerlog.py watch-history.json sortie.log` puis `node sync/add-ytm.js sortie.log` (seules les écoutes après la dernière déjà rangée sont ajoutées).
 - **YouTube** (à part) : la musique regardée dans l'application YouTube, rangée dans `data/youtube.json` (2 263 écoutes, décembre 2022 → novembre 2026 : clips, fancams, passages en émission, chansons « Topic » ; sans shorts, coulisses, reprises, vidéos quittées en moins de 30 s ni chaîne Fancam Bot). Pour un nouvel export Google Takeout : `npm run data` puis `node sync/add-youtube.js watch-history.json`.
 
-Chaque nuit (vers 5 h), la mise en ligne refait le fichier de toutes les écoutes (`public/data/listens.json`, environ 305 000 écoutes, 1,4 Mo compressé). En ouvrant le site, il ajoute les écoutes que stats.fm a enregistrées depuis : les classements sont à jour à quelques minutes près, sans attendre.
+Chaque nuit (vers 5 h), la mise en ligne refait le fichier de toutes les écoutes (`public/data/listens.json`, environ 308 000 écoutes, 1,5 Mo compressé, avec l'année de sortie des albums). En ouvrant le site, il ajoute les écoutes que stats.fm a enregistrées depuis : les classements sont à jour à quelques minutes près, sans attendre.
 
 - Une écoute compte dès que stats.fm la connaît. Les heures des écoutes Apple Music sont approximatives (stats.fm en range souvent plusieurs à la même minute) : les classements restent justes, l'horloge d'écoute un peu moins.
 - Quelques titres que stats.fm n'a pas reconnus (« Unknown track name », environ 9 000 écoutes en 2025) comptent pour leur artiste et leur album, mais pas dans le top titres.

@@ -101,6 +101,6 @@ export function buildDataset({ streams, catalog, ytm, youtube = [], cutoff }) {
   for (const letter of p) platforms[letter]++;
   return {
     data: { v: 2, cutoff, artists, albums, tracks, t, k: listens.map(([, ti]) => ti), p },
-    report: { listens: listens.length, ytmDuplicates: duplicates.length, dropped, platforms },
+    report: { listens: listens.length, ytmDuplicates: duplicates.length, dropped, platforms, datedAlbums: albums.filter((a) => a[4]).length },
   };
 }
