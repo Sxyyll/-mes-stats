@@ -223,7 +223,12 @@ test("when the listens cannot be loaded, each section says so and offers a retry
 });
 
 const supernova = { ...item(1, "Supernova", 42), kind: "track", id: 7 };
-const supernovaDetail = { kind: "track", id: 7, name: "Supernova", artist: "aespa", cover: null, total: 1234, inPeriod: 42, first: 1700000000, last: 1700003600, months: [{ year: 2023, month: 10, count: 2 }], recent: [] };
+const supernovaDetail = {
+  kind: "track", id: 7, name: "Supernova", artist: "aespa", cover: null, album: null, year: null, from: null, to: null,
+  total: 1234, first: 1700000000, last: 1700003600, months: [{ year: 2023, month: 10, count: 2 }], years: [{ year: 2023, count: 2 }],
+  inPeriod: 42, rank: 3, distinct: null, days: 2, record: null, streak: null, artistRank: null,
+  topTracks: [], topAlbums: [], platforms: [], hours: Array(24).fill(0), recent: [],
+};
 
 async function openSupernova() {
   defaults({ tracks: ok([supernova], 413) });
@@ -249,7 +254,7 @@ test("the detail follows the chosen dates", async () => {
   fireEvent.click(await within(section("Top titres")).findByRole("button", { name: /Supernova/ }));
   const dialog = await screen.findByRole("dialog", { name: "Supernova" });
   expect(fetchDetail).toHaveBeenCalledWith("track", 7, { from: "2025-03-01", to: "2025-04-15" }, expect.anything());
-  expect(await within(dialog).findByText(/42 du 1er mars au 15 avril 2025/)).toBeInTheDocument();
+  expect(await within(dialog).findByText("n°3 de tes titres du 1er mars au 15 avril 2025")).toBeInTheDocument();
 });
 
 test("the phone back button closes the detail", async () => {
@@ -309,7 +314,7 @@ test("the platform menu reloads every section and the details for that platform"
   fireEvent.click(within(section("Top titres")).getByRole("button", { name: /Supernova/ }));
   const dialog = await screen.findByRole("dialog", { name: "Supernova" });
   expect(fetchDetail).toHaveBeenCalledWith("track", 7, "four_weeks", spotify);
-  expect(await within(dialog).findByText(/écoutes sur Spotify depuis toujours/)).toBeInTheDocument();
+  expect(await within(dialog).findByText("écoutes sur Spotify")).toBeInTheDocument();
 });
 
 // Page « Ton récap »
@@ -374,7 +379,7 @@ test("a fiche opened from the recap covers that year, and back closes it on the 
   const dialog = await screen.findByRole("dialog", { name: "aespa" });
   const days = { from: `${recapYear}-01-01`, to: `${recapYear}-12-31` };
   expect(fetchDetail).toHaveBeenCalledWith("artist", 0, days, expect.anything());
-  expect(await within(dialog).findByText(new RegExp(`42 en ${recapYear}`))).toBeInTheDocument();
+  expect(await within(dialog).findByText(`n°3 de tes artistes en ${recapYear}`)).toBeInTheDocument();
   act(() => {
     window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   });

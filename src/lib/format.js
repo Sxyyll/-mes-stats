@@ -72,3 +72,8 @@ export function ordinal(n) {
 export function percentChange(n) {
   return `${n > 0 ? "+" : n < 0 ? "−" : ""}${nf.format(Math.abs(n))} %`;
 }
+
+// « d'aespa », « d'IU », « de Steve Jablonsky » (élision devant une voyelle).
+export function ofName(name) {
+  return /^[aeiouàâäéèêëîïôöùûü]/i.test(name) ? `d'${name}` : `de ${name}`;
+}

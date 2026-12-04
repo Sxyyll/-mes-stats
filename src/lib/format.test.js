@@ -1,4 +1,4 @@
-import { fullDate, dateTime, monthName, periodPhrase, ordinal, percentChange, number } from "./format.js";
+import { fullDate, dateTime, monthName, periodPhrase, ordinal, percentChange, number, ofName } from "./format.js";
 
 const sec = (...args) => new Date(...args).getTime() / 1000; // heure locale
 
@@ -31,4 +31,12 @@ test("percentChange writes a signed percentage", () => {
   expect(percentChange(12)).toBe("+12 %");
   expect(percentChange(-8)).toBe("−8 %");
   expect(percentChange(1234)).toBe(`+${number(1234)} %`);
+});
+
+test("ofName elides before a vowel: d'aespa, d'IU, de Steve Jablonsky", () => {
+  expect(ofName("aespa")).toBe("d'aespa");
+  expect(ofName("IU")).toBe("d'IU");
+  expect(ofName("Étienne")).toBe("d'Étienne");
+  expect(ofName("Steve Jablonsky")).toBe("de Steve Jablonsky");
+  expect(ofName("YENA")).toBe("de YENA");
 });
