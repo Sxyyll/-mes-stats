@@ -64,14 +64,14 @@ export const collator = new Intl.Collator("fr");
 export const UNKNOWN_TITLE = "Unknown track name";
 export const artistNames = (ds, t) => t.artists.map((a) => ds.artists[a].name).join(", ");
 
-function ranked(counts, describe) {
+function ranked(counts, describe, limit) {
   const rows = [...counts].map(([key, count]) => ({ ...describe(key), count }));
   rows.sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
-  return rows.slice(0, 100).map((r, i) => ({ rank: i + 1, ...r }));
+  return rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r }));
 }
 
-// entity : recordings | artists | release-groups
-export function top(ds, entity, from, to = null) {
+// entity : recordings | artists | release-groups ; limit : les 100 premiers (Infinity : tous, pour le récap).
+export function top(ds, entity, from, to = null, limit = 100) {
   const counts = new Map();
   const add = (key) => counts.set(key, (counts.get(key) || 0) + 1);
   for (let i = firstIndex(ds, from), end = endIndex(ds, to); i < end; i++) {
@@ -88,14 +88,14 @@ export function top(ds, entity, from, to = null) {
     items = ranked(counts, (ti) => {
       const t = ds.tracks[ti];
       return { kind: "track", id: ti, name: t.title, artist: artistNames(ds, t), cover: t.album >= 0 ? ds.albums[t.album].image || null : null };
-    });
+    }, limit);
   } else if (entity === "artists") {
-    items = ranked(counts, (ai) => ({ kind: "artist", id: ai, name: ds.artists[ai].name, artist: null, cover: ds.artists[ai].image || null }));
+    items = ranked(counts, (ai) => ({ kind: "artist", id: ai, name: ds.artists[ai].name, artist: null, cover: ds.artists[ai].image || null }), limit);
   } else {
     items = ranked(counts, (bi) => {
       const al = ds.albums[bi];
       return { kind: "album", id: bi, name: al.name, artist: al.artist >= 0 ? ds.artists[al.artist].name : null, cover: al.image || null };
-    });
+    }, limit);
   }
   // Date du bas de page (dernière écoute) et premier jour du calendrier : toutes plateformes, même dans une vue filtrée.
   const all = ds.whole || ds;

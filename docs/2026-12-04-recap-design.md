@@ -68,8 +68,10 @@ fait pour être partagé : pas d'image à poster, mais du détail et toutes les 
    - Top 5 artistes, top 5 titres, top 5 albums de l'année.
    - Le n°1 en grand avec sa pochette ou sa photo, son nombre d'écoutes et « découvert le 12 mars 2021 »
      (sa toute première écoute sur la plateforme choisie).
-   - Pour suivre l'évolution, chaque élément indique sa place l'année d'avant : « 3ᵉ en 2025 »,
-     « = » s'il garde sa place, « nouveau » s'il n'était pas dans le top 100.
+   - Pour suivre l'évolution, chaque élément indique sa place l'année d'avant : « 3ᵉ en 2025 » (même
+     au-delà de 100 : « ↑ 406ᵉ en 2025 »), « = 1ᵉʳ en 2025 » s'il garde sa place ; absent l'année d'avant :
+     « nouveau » s'il est écouté pour la toute première fois cette année, sinon « de retour » (corrigé le
+     2026-12-04 à la demande de Sayyll : « nouveau » s'affichait pour tout ce qui sortait du top 100).
    - Toucher un élément ouvre sa fiche (la même que sur la page principale), limitée à cette année.
 4. **Tes genres** : les 10 genres les plus écoutés de l'année (puces, comme la page principale).
 5. **Découvertes**
@@ -147,8 +149,9 @@ suivre une évolution et y revenir souvent.
 - Titres / artistes / albums différents : comme `top(...).total` (titres « Unknown track name » exclus).
   Jours d'écoute : jours (heure du téléphone) avec au moins une écoute, sur les jours de l'année écoulés.
 - Pourcentage arrondi à l'unité ; « autant qu'en 2025 » à 0 %.
-- Place de l'année d'avant : classement de **toute** l'année d'avant (top 100 de `top`), même pour l'année
-  en cours.
+- Place de l'année d'avant : classement complet (pas seulement le top 100) de **toute** l'année d'avant,
+  même pour l'année en cours.
+- Récap : les noms et titres longs vont à la ligne au lieu d'être coupés par « … » (demandé le 2026-12-04).
 - Série avec l'artiste n°1 : jours consécutifs de l'année avec au moins une écoute où il est crédité (comme
   le top artistes). À égalité, la plus récente.
 - Découverte : artiste dont la toute première écoute (vue de la plateforme choisie) tombe dans l'année.

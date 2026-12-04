@@ -68,16 +68,20 @@ function firstListens(ds) {
 }
 
 // current : top(...) de l'année pour chaque entité (déjà calculés par recap).
+// before : place dans le classement complet de l'année d'avant (null : pas écouté cette année-là) ;
+// isNew : écouté pour la toute première fois cette année (sinon, absent l'an dernier = « de retour »).
 function tops(ds, current, year) {
+  const start = yearBounds(year).from;
   const prev = yearBounds(year - 1);
   const compare = endIndex(ds, prev.to) > firstIndex(ds, prev.from);
   const first = firstListens(ds);
   const out = { compare };
   for (const [key, entity, kind] of [["artists", "artists", "artist"], ["tracks", "recordings", "track"], ["albums", "release-groups", "album"]]) {
-    const before = new Map(compare ? top(ds, entity, prev.from, prev.to).items.map((it) => [it.id, it.rank]) : []);
+    const before = new Map(compare ? top(ds, entity, prev.from, prev.to, Infinity).items.map((it) => [it.id, it.rank]) : []);
     out[key] = current[entity].items.slice(0, TOP).map((it, i) => ({
       ...it,
       before: before.get(it.id) ?? null,
+      isNew: first[kind].get(it.id) >= start,
       ...(i === 0 ? { discovered: first[kind].get(it.id) ?? null } : {}),
     }));
   }

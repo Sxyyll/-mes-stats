@@ -33,12 +33,14 @@ const sample = (y) => ({
   tops: {
     compare: true,
     artists: [
-      { rank: 1, ...artist(0, "aespa", 18727), before: 1, discovered: sec(2021, 2, 12) },
-      { rank: 2, ...artist(3, "Gracie Abrams", 5059), before: null },
-      { rank: 3, ...artist(4, "WINTER", 809), before: 2 },
+      { rank: 1, ...artist(0, "aespa", 18727), before: 1, isNew: false, discovered: sec(2021, 2, 12) },
+      { rank: 2, ...artist(3, "Gracie Abrams", 5059), before: null, isNew: true },
+      { rank: 3, ...artist(4, "WINTER", 809), before: 2, isNew: false },
+      { rank: 4, ...artist(10, "Red Velvet", 700), before: null, isNew: false },
+      { rank: 5, ...artist(11, "NMIXX", 650), before: 154, isNew: false },
     ],
-    tracks: [{ rank: 1, ...track(6, "LEMONADE", 3505), before: 7, discovered: sec(2026, 0, 9) }],
-    albums: [{ rank: 1, kind: "album", id: 2, name: "Rich Man", artist: "aespa", cover: null, count: 4000, before: 3, discovered: sec(2025, 8, 5) }],
+    tracks: [{ rank: 1, ...track(6, "LEMONADE", 3505), before: 7, isNew: false, discovered: sec(2026, 0, 9) }],
+    albums: [{ rank: 1, kind: "album", id: 2, name: "Rich Man", artist: "aespa", cover: null, count: 4000, before: 3, isNew: false, discovered: sec(2025, 8, 5) }],
   },
   genres: [{ name: "k-pop", count: 900 }],
   discoveries: { count: 1228, top: [artist(9, "Anderson .Paak", 300)] },
@@ -115,7 +117,11 @@ test("tops show last year's place and open the fiche for that year", async () =>
   expect(tops.getByText(`2ᵉ en ${year - 1}`)).toBeInTheDocument();
   expect(tops.getByText(`7ᵉ en ${year - 1}`)).toBeInTheDocument();
   expect(tops.getByText(`= 1ᵉʳ en ${year - 1}`)).toBeInTheDocument();
-  expect(tops.getByText("nouveau")).toBeInTheDocument();
+  expect(tops.getByText(`154ᵉ en ${year - 1}`)).toBeInTheDocument();
+  // « nouveau » : écouté pour la première fois ; « de retour » : déjà écouté, mais pas l'an dernier.
+  expect(within(tops.getByRole("button", { name: /Gracie Abrams/ })).getByText("nouveau")).toBeInTheDocument();
+  expect(within(tops.getByRole("button", { name: /Red Velvet/ })).getByText("de retour")).toBeInTheDocument();
+  expect(tops.getAllByText("nouveau")).toHaveLength(1);
   expect(tops.getByText("découvert le 12 mars 2021")).toBeInTheDocument();
   fireEvent.click(tops.getByRole("button", { name: /Gracie Abrams/ }));
   expect(onOpen).toHaveBeenCalledWith("artist", 3, year);
@@ -126,6 +132,7 @@ test("the first year shows no places", async () => {
   show({ tops: { ...s.tops, compare: false } });
   await screen.findByText(number(39857));
   expect(screen.queryByText("nouveau")).toBeNull();
+  expect(screen.queryByText("de retour")).toBeNull();
   expect(screen.queryByText(/^= /)).toBeNull();
 });
 

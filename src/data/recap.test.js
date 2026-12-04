@@ -120,6 +120,33 @@ test("tops show last year's place and when the number one was first heard", () =
   expect(first.tops.artists.every((a) => a.before === null)).toBe(true);
 });
 
+test("last year's place is the real one, even beyond the top 100", () => {
+  // 2024 : 101 titres d'IU écoutés 2 fois chacun, puis Girls une fois → Girls 102ᵉ en 2024.
+  const extra = Array.from({ length: 101 }, (_, i) => ({ title: `Titre ${String(i).padStart(3, "0")}`, artists: [2], album: -1 }));
+  const first = Object.keys(TRACK).length;
+  const d = ds(sorted(
+    extra.flatMap((_, i) => times(2, sec(2024, 1, 1 + (i % 28), i % 24), first + i)),
+    [[sec(2024, 5, 1), TRACK.girls]],
+    times(3, sec(2025, 3, 1), TRACK.girls),
+  ));
+  d.tracks.push(...extra);
+  const { tracks } = recap(d, 2025, now).tops;
+  expect(tracks[0]).toMatchObject({ name: "Girls", before: 102, isNew: false });
+});
+
+test("something missing last year is new only if never heard before, otherwise it is back", () => {
+  const d = ds(sorted(
+    times(2, sec(2023, 3, 1), TRACK.magnetic), // ILLIT, écouté en 2023, pas en 2024
+    times(2, sec(2024, 3, 1), TRACK.palette),
+    times(3, sec(2025, 3, 1), TRACK.magnetic),
+    times(2, sec(2025, 4, 1), TRACK.supernova), // aespa et nævis : jamais écoutés avant
+  ));
+  const { artists, tracks, albums } = recap(d, 2025, now).tops;
+  expect(artists.map((a) => [a.name, a.before, a.isNew])).toEqual([["ILLIT", null, false], ["aespa", null, true], ["nævis", null, true]]);
+  expect(tracks.map((t) => [t.name, t.isNew])).toEqual([["Magnetic", false], ["Supernova", true]]);
+  expect(albums.map((a) => [a.name, a.isNew])).toEqual([["SUPER REAL ME", false], ["Girls", true]]);
+});
+
 test("tops keep five of each", () => {
   const d = ds(Object.values(TRACK).map((t, i) => [sec(2025, 0, 1 + i), t]));
   const { tops } = recap(d, 2025, now);

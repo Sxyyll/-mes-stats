@@ -34,10 +34,11 @@ function Part({ title, subtitle, className = "", children }) {
   );
 }
 
-// Place de l'année d'avant : « ↑ 3ᵉ en 2025 », « = 1ᵉʳ en 2025 », « nouveau ».
+// Place de l'année d'avant : « ↑ 3ᵉ en 2025 », « = 1ᵉʳ en 2025 » ; absent l'an dernier : « nouveau »
+// (toute première écoute cette année) ou « de retour » (déjà écouté avant).
 function Place({ item, compare, previousYear }) {
   if (!compare) return null;
-  if (item.before === null) return <span className="place new">nouveau</span>;
+  if (item.before === null) return item.isNew ? <span className="place new">nouveau</span> : <span className="place">de retour</span>;
   if (item.before === item.rank) return <span className="place">{`= ${ordinal(item.before)} en ${previousYear}`}</span>;
   const up = item.before > item.rank;
   return (
