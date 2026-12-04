@@ -60,7 +60,8 @@ fait pour être partagé : pas d'image à poster, mais du détail et toutes les 
      quand l'année d'avant n'a aucune écoute.
 2. **Mois par mois** (Replay)
    - Une ligne par mois : nom du mois, barre proportionnelle aux écoutes, nombre d'écoutes, puis l'artiste
-     n°1 (photo) et le titre n°1 du mois.
+     n°1 (photo), **ses écoutes du mois** et **son** titre le plus écouté ce mois-là (corrigé le 2026-12-04 à la
+     demande de Sayyll : le titre n°1 du mois, souvent d'un autre artiste, « ne correspondait pas »).
    - Le mois record est mis en avant (menthe).
    - Les mois à venir de l'année en cours ne sont pas affichés ; un mois sans écoute affiche « — ».
 3. **Tes tops** (Wrapped)
@@ -89,7 +90,7 @@ fait pour être partagé : pas d'image à poster, mais du détail et toutes les 
      reste moins de 10, la partie est cachée.
 8. **Tes années** (pour l'évolution)
    - Une ligne par année, de la plus récente à la plus ancienne : année, barre des écoutes, nombre
-     d'écoutes, artiste n°1 (photo) et titre n°1.
+     d'écoutes, artiste n°1 (photo), ses écoutes et son titre le plus écouté.
    - L'année affichée est mise en avant ; l'année en cours porte « en cours ».
    - Toucher une ligne affiche le récap de cette année (retour en haut de page).
 

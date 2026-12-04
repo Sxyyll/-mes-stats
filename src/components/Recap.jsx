@@ -89,7 +89,7 @@ function TopList({ label, items, round, compare, previousYear, onOpen }) {
   );
 }
 
-// Une ligne « barre + nombre + n°1 » (mois par mois, années).
+// Une ligne « barre + nombre + artiste n°1 (ses écoutes, son titre le plus écouté) » (mois par mois, années).
 function BarLine({ label, count, max, top, tag }) {
   return (
     <>
@@ -105,11 +105,8 @@ function BarLine({ label, count, max, top, tag }) {
         <span className="recap-line-top">
           <Cover src={top.artist.cover} name={top.artist.name} size={28} round />
           <span className="name">{top.artist.name}</span>
-          {top.track && (
-            <span className="artist">
-              {`♪ ${top.track.name}${top.track.artist && top.track.artist !== top.artist.name ? ` — ${top.track.artist}` : ""}`}
-            </span>
-          )}
+          <span className="recap-line-count">{listens(top.artist.count)}</span>
+          {top.track && <span className="artist" title={top.track.name}>{`♪ ${top.track.name}`}</span>}
         </span>
       )}
     </>

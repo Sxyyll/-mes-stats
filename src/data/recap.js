@@ -34,6 +34,21 @@ function best(counts) {
 }
 const add = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
 
+// Artiste n°1 des écoutes a..b (avec ses écoutes) et son titre le plus écouté sur ces écoutes.
+function leader(ds, a, b) {
+  const artists = new Map();
+  for (let i = a; i < b; i++) ds.tracks[ds.track[i]].artists.forEach((ai) => add(artists, ai));
+  const ba = best(artists);
+  if (!ba) return { artist: null, track: null };
+  const tracks = new Map();
+  for (let i = a; i < b; i++) {
+    const t = ds.tracks[ds.track[i]];
+    if (t.title !== UNKNOWN_TITLE && t.artists.includes(ba[0])) add(tracks, ds.track[i]);
+  }
+  const bt = best(tracks);
+  return { artist: artistItem(ds, ...ba), track: bt && trackItem(ds, ...bt) };
+}
+
 // Première écoute de chaque artiste, titre et album (dans cette vue), calculée une fois.
 const firsts = new WeakMap();
 function firstListens(ds) {
@@ -123,21 +138,12 @@ export function recap(ds, year, now = new Date()) {
   const prev = { from: yearBounds(year - 1).from, to: partial ? prevEnd.getTime() / 1000 : from };
   const prevTotal = endIndex(ds, prev.to) - firstIndex(ds, prev.from);
 
-  // Mois par mois (jusqu'au mois en cours pour l'année en cours), avec le n°1 artiste et titre.
+  // Mois par mois (jusqu'au mois en cours pour l'année en cours), avec l'artiste n°1 et son titre le plus écouté.
   const months = [];
   for (let m = 0; m < (partial ? now.getMonth() + 1 : 12); m++) {
     const a = firstIndex(ds, new Date(year, m, 1).getTime() / 1000);
     const b = endIndex(ds, new Date(year, m + 1, 1).getTime() / 1000);
-    const artists = new Map();
-    const tracks = new Map();
-    for (let i = a; i < b; i++) {
-      const t = ds.tracks[ds.track[i]];
-      t.artists.forEach((ai) => add(artists, ai));
-      if (t.title !== UNKNOWN_TITLE) add(tracks, ds.track[i]);
-    }
-    const ba = best(artists);
-    const bt = best(tracks);
-    months.push({ month: m, count: b - a, artist: ba && artistItem(ds, ...ba), track: bt && trackItem(ds, ...bt) });
+    months.push({ month: m, count: b - a, ...leader(ds, a, b) });
   }
 
   // Jours d'écoute et jour record.
@@ -199,7 +205,7 @@ export function recap(ds, year, now = new Date()) {
   };
 }
 
-// Une ligne par année, de l'année en cours à la première année avec une écoute dans cette vue.
+// Une ligne par année (artiste n°1, ses écoutes et son titre le plus écouté), de l'année en cours à la première année avec une écoute dans cette vue.
 export function years(ds, now = new Date()) {
   const all = ds.whole || ds;
   const thisYear = now.getFullYear();
@@ -211,16 +217,7 @@ export function years(ds, now = new Date()) {
     const { from, to } = yearBounds(year);
     const a = firstIndex(ds, from);
     const b = endIndex(ds, to);
-    const artists = new Map();
-    const tracks = new Map();
-    for (let i = a; i < b; i++) {
-      const t = ds.tracks[ds.track[i]];
-      t.artists.forEach((ai) => add(artists, ai));
-      if (t.title !== UNKNOWN_TITLE) add(tracks, ds.track[i]);
-    }
-    const ba = best(artists);
-    const bt = best(tracks);
-    rows.push({ year, total: b - a, partial: year === thisYear, artist: ba && artistItem(ds, ...ba), track: bt && trackItem(ds, ...bt) });
+    rows.push({ year, total: b - a, partial: year === thisYear, ...leader(ds, a, b) });
   }
   return { firstYear, rows };
 }

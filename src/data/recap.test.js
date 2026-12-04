@@ -69,6 +69,21 @@ test("counts, listening days and months, each month with its number one", () => 
   expect(recap(d, 2026, new Date(2026, 2, 15)).months).toHaveLength(3);
 });
 
+test("each month's song is the top artist's most played song that month, with the artist's listens", () => {
+  // aespa : 4 écoutes sur deux titres ; IU : 3 écoutes d'un seul titre (le titre le plus écouté du mois).
+  const d = ds(sorted(
+    times(2, sec(2025, 4, 1, 8), TRACK.girls),
+    times(2, sec(2025, 4, 2, 8), TRACK.drama),
+    times(3, sec(2025, 4, 3, 8), TRACK.palette),
+  ));
+  const may = recap(d, 2025, now).months[4];
+  expect(may.artist).toMatchObject({ name: "aespa", count: 4 });
+  expect(may.track).toMatchObject({ name: "Girls", artist: "aespa", count: 2 });
+  const row = years(d, now).rows.find((r) => r.year === 2025);
+  expect(row.artist).toMatchObject({ name: "aespa", count: 4 });
+  expect(row.track).toMatchObject({ name: "Girls", count: 2 });
+});
+
 test("the current year is compared with the same dates last year, past years with the whole year before", () => {
   const d = ds(sorted(
     times(4, sec(2024, 4, 1), TRACK.girls),
