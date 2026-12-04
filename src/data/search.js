@@ -44,7 +44,7 @@ function indexOf(ds) {
   return ix;
 }
 
-function hit(ds, kind, id, count) {
+export function hit(ds, kind, id, count) {
   if (kind === "track") {
     const t = ds.tracks[id];
     return { kind, id, name: t.title, artist: artistNames(ds, t), count, cover: (t.album >= 0 && ds.albums[t.album].image) || null };
@@ -65,62 +65,4 @@ export function search(ds, query, limit = 5) {
     out[group] = found.slice(0, limit).map((e) => hit(ds, kind, e.id, e.count));
   }
   return out;
-}
-
-const monthIndex = (d) => d.getFullYear() * 12 + d.getMonth();
-
-// Fiche d'un titre, d'un artiste ou d'un album : écoutes depuis toujours et entre `from` et `to` (exclu),
-// première et dernière, une case par mois (heure locale) jusqu'au mois de `now`, 10 dernières.
-export function detail(ds, kind, id, from, now = new Date(), to = null) {
-  const matches = new Uint8Array(ds.tracks.length);
-  ds.tracks.forEach((t, ti) => {
-    if (kind === "track" ? ti === id : kind === "artist" ? t.artists.includes(id) : t.album === id) matches[ti] = 1;
-  });
-
-  let total = 0;
-  let inPeriod = 0;
-  let first = null;
-  let last = null;
-  const perMonth = new Map();
-  const perAlbum = new Map();
-  let month = 0;
-  let nextMonth = -Infinity; // les écoutes sont triées : on ne recalcule le mois qu'en changeant de mois
-  for (let i = 0; i < ds.at.length; i++) {
-    const ti = ds.track[i];
-    if (!matches[ti]) continue;
-    const at = ds.at[i];
-    total++;
-    if ((from == null || at >= from) && (to == null || at < to)) inPeriod++;
-    if (first === null) first = at;
-    last = at;
-    if (at >= nextMonth) {
-      const d = new Date(at * 1000);
-      month = monthIndex(d);
-      nextMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() / 1000;
-    }
-    perMonth.set(month, (perMonth.get(month) || 0) + 1);
-    const album = ds.tracks[ti].album;
-    if (kind === "artist" && album >= 0) perAlbum.set(album, (perAlbum.get(album) || 0) + 1);
-  }
-
-  const months = [];
-  if (first !== null) {
-    for (let m = monthIndex(new Date(first * 1000)); m <= monthIndex(now); m++) {
-      months.push({ year: Math.floor(m / 12), month: m % 12, count: perMonth.get(m) || 0 });
-    }
-  }
-
-  const recent = [];
-  for (let i = ds.at.length - 1; i >= 0 && recent.length < 10; i--) {
-    if (matches[ds.track[i]]) recent.push({ at: ds.at[i], track: ds.tracks[ds.track[i]].title });
-  }
-
-  const base = hit(ds, kind, id, total);
-  let cover = base.cover;
-  if (kind === "track") cover = cover || ds.artists[ds.tracks[id].artists[0]].image || null;
-  if (kind === "artist" && !cover) {
-    const best = [...perAlbum].filter(([al]) => ds.albums[al].image).sort((a, b) => b[1] - a[1])[0];
-    cover = best ? ds.albums[best[0]].image : null;
-  }
-  return { kind, id, name: base.name, artist: base.artist, cover, total, inPeriod, first, last, months, recent };
 }

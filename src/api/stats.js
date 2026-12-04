@@ -4,7 +4,8 @@
 // range : un identifiant de RANGES, ou des jours choisis { from, to } (« AAAA-MM-JJ », voir rangeBounds).
 import { getDataset, platformView } from "../data/dataset.js";
 import { rangeBounds, top, clock, genres, recent } from "../data/stats.js";
-import { search, detail } from "../data/search.js";
+import { search } from "../data/search.js";
+import { detail } from "../data/detail.js";
 import { recap, years } from "../data/recap.js";
 
 const listensOf = async (platform) => platformView(await getDataset(), platform);

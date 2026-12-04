@@ -1,4 +1,4 @@
-import { normalize, search, detail } from "./search.js";
+import { normalize, search } from "./search.js";
 import { platformView } from "./dataset.js";
 
 const sec = (...args) => new Date(...args).getTime() / 1000; // heure locale
@@ -67,66 +67,6 @@ test("korean syllables stay whole", () => {
 });
 
 // Fiches : écoutes datées en heure locale.
-const may10 = sec(2024, 4, 10, 20);
-const may20 = sec(2024, 4, 20, 9);
-const jun5 = sec(2024, 5, 5, 12);
-const jul3 = sec(2024, 6, 3, 18);
-const aug15 = new Date(2024, 7, 15, 12);
-const dd = make({
-  artists: [A("aespa", "aespa.jpg"), A("nævis")],
-  albums: [{ name: "Armageddon", image: "arm.jpg", artist: 0 }],
-  tracks: [
-    { title: "Supernova", artists: [0], album: 0 }, // 0
-    { title: "Collab", artists: [0, 1], album: 0 }, // 1
-    { title: "Drama", artists: [0], album: -1 }, // 2
-  ],
-  listens: [[may10, 0], [may20, 0], [jul3, 0], [jun5, 1], ...Array.from({ length: 11 }, (_, i) => [sec(2024, 5, 1, 8 + i), 2])],
-});
-
-test("detail of a track gives counts, first and last listen, months and latest listens", () => {
-  expect(detail(dd, "track", 0, sec(2024, 6, 1), aug15)).toEqual({
-    kind: "track",
-    id: 0,
-    name: "Supernova",
-    artist: "aespa",
-    cover: "arm.jpg",
-    total: 3,
-    inPeriod: 1,
-    first: may10,
-    last: jul3,
-    months: [
-      { year: 2024, month: 4, count: 2 },
-      { year: 2024, month: 5, count: 0 },
-      { year: 2024, month: 6, count: 1 },
-      { year: 2024, month: 7, count: 0 },
-    ],
-    recent: [{ at: jul3, track: "Supernova" }, { at: may20, track: "Supernova" }, { at: may10, track: "Supernova" }],
-  });
-});
-
-test("detail of an artist counts listens of every track they are on, 10 latest at most", () => {
-  const d = detail(dd, "artist", 0, null, aug15);
-  expect(d.total).toBe(15);
-  expect(d.inPeriod).toBe(15);
-  expect(d.recent).toHaveLength(10);
-  expect(d.recent[0]).toEqual({ at: jul3, track: "Supernova" });
-  expect(d.recent[1]).toEqual({ at: jun5, track: "Collab" });
-  expect(d.recent[2].track).toBe("Drama");
-  expect(detail(dd, "artist", 1, null, aug15)).toMatchObject({ name: "nævis", artist: null, total: 1, cover: "arm.jpg" });
-});
-
-test("detail of an album", () => {
-  expect(detail(dd, "album", 0, null, aug15)).toMatchObject({ name: "Armageddon", artist: "aespa", cover: "arm.jpg", total: 4, first: may10, last: jul3 });
-});
-
-test("a track without album shows its artist photo", () => {
-  expect(detail(dd, "track", 2, null, aug15).cover).toBe("aespa.jpg");
-});
-
-test("inPeriod is 0 when nothing was listened in the period", () => {
-  expect(detail(dd, "track", 0, sec(2024, 7, 1), aug15).inPeriod).toBe(0);
-});
-
 test("a filtered search lists only what was played on that platform", () => {
   // Drama est la seule écoute Apple Music.
   const apple = platformView({ ...ds, platform: ds.track.map((t) => (t === 1 ? "a" : "s")) }, "a");
@@ -141,10 +81,4 @@ test("a track seen only on YouTube is not found among all platforms", () => {
   const withYoutube = { ...ds, platform: ds.track.map((t) => (t === 6 ? "v" : "s")) };
   expect(search(platformView(withYoutube, "all"), "next level").tracks).toEqual([]);
   expect(search(platformView(withYoutube, "v"), "next level").tracks.map((h) => [h.name, h.count])).toEqual([["Next Level", 1]]);
-});
-
-test("detail counts only the listens before the end of a chosen period", () => {
-  // Supernova : 10 et 20 mai, 3 juillet 2024 ; période du 1er mai au 31 mai.
-  expect(detail(dd, "track", 0, sec(2024, 4, 1), aug15, sec(2024, 5, 1)).inPeriod).toBe(2);
-  expect(detail(dd, "track", 0, sec(2024, 4, 1), aug15, sec(2024, 5, 1)).total).toBe(3);
 });
