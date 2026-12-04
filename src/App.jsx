@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE, PLATFORMS, DEFAULT_PLATFORM } from "./config.js";
 import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
 import { useStat } from "./hooks/useStat.js";
@@ -13,6 +13,14 @@ import RecentList from "./components/RecentList.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import DetailPanel from "./components/DetailPanel.jsx";
 import DateRange from "./components/DateRange.jsx";
+import PlatformSelect from "./components/PlatformSelect.jsx";
+import Recap from "./components/Recap.jsx";
+import { defaultRecapYear } from "./data/recap.js";
+import { scrollToTop } from "./lib/scroll.js";
+
+// Adresse de la page « Ton récap » ; sans elle, la page principale.
+const RECAP = "#recap";
+const viewOf = () => (window.location.hash === RECAP ? "recap" : "main");
 
 export default function App() {
   const [range, setRange] = useState(DEFAULT_RANGE);
@@ -34,11 +42,39 @@ export default function App() {
   const genres = useStat((signal) => fetchGenres(period, { signal, platform }), [period, platform]);
   const recent = useStat((signal) => fetchRecent({ signal, platform, range: period }), [period, platform]);
 
-  // Fiche ouverte ({ kind, id }) ; le bouton retour du téléphone la ferme.
+  // Page affichée : la page principale reste chargée (et garde sa période) pendant le récap.
+  const [view, setView] = useState(viewOf);
+  const recapFromSite = useRef(false);
+  useEffect(() => {
+    const onHash = () => {
+      setView(viewOf());
+      scrollToTop();
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const openRecap = () => {
+    recapFromSite.current = true;
+    window.location.hash = RECAP;
+  };
+  // Retour : une étape d'historique si le récap a été ouvert depuis le site, sinon la page principale à la place.
+  const closeRecap = () => {
+    if (recapFromSite.current) {
+      recapFromSite.current = false;
+      window.history.back();
+      return;
+    }
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setView("main");
+    scrollToTop();
+  };
+
+  // Fiche ouverte ({ kind, id }, et l'année si elle vient du récap) ; le bouton retour du téléphone la ferme.
   const [detail, setDetail] = useState(null);
-  const openDetail = useCallback((kind, id) => {
-    window.history.pushState({ fiche: true }, "");
-    setDetail({ kind, id });
+  const openDetail = useCallback((kind, id, year) => {
+    window.history.pushState({ fiche: true }, "", window.location.href);
+    const range = year ? { from: `${year}-01-01`, to: `${year}-12-31` } : null;
+    setDetail({ kind, id, range, phrase: year ? `en ${year}` : null });
   }, []);
   const closeDetail = useCallback(() => {
     setDetail(null);
@@ -59,9 +95,10 @@ export default function App() {
   }, [tracks.state, tracks.data]);
 
   // Fiche ouverte : la page derrière devient inerte (ni Tab, ni flèches « champ suivant » du téléphone, ni clic).
+  const blocked = detail ? "" : undefined;
   return (
     <>
-      <div className="page" inert={detail ? "" : undefined}>
+      <div className="page" hidden={view !== "main"} inert={blocked}>
         <header className="head">
           <div>
             <h1>Mes stats</h1>
@@ -69,6 +106,7 @@ export default function App() {
               <a href={`https://stats.fm/${encodeURIComponent(STATSFM_USER)}`}>{USER_NAME}</a>
               <span> · YouTube Music, Spotify et Apple Music</span>
             </p>
+            <button type="button" className="recap-btn" onClick={openRecap}>{`Ton récap ${defaultRecapYear()}`}</button>
           </div>
           <div className="head-tools">
             <SearchBox onOpen={openDetail} platform={platform} />
@@ -80,14 +118,7 @@ export default function App() {
                 ))}
               </select>
             </label>
-            <label className="period">
-              <span className="visually-hidden">Plateforme</span>
-              <select aria-label="Plateforme" value={platform} onChange={(e) => setPlatform(e.target.value)}>
-                {PLATFORMS.map((p) => (
-                  <option key={p.id} value={p.id}>{p.label}</option>
-                ))}
-              </select>
-            </label>
+            <PlatformSelect value={platform} onChange={setPlatform} />
             {range === "custom" && <DateRange value={dates} min={firstDay} max={isoDay(new Date())} onChange={setDates} />}
           </div>
         </header>
@@ -121,8 +152,23 @@ export default function App() {
         {updated && <p className="muted updated">Dernière écoute prise en compte le {day(updated)}</p>}
       </div>
 
+      {view === "recap" && (
+        <div inert={blocked}>
+          <Recap platform={platform} platformName={platformName} onPlatform={setPlatform} onBack={closeRecap} onOpen={openDetail} />
+        </div>
+      )}
+
       {detail && (
-        <DetailPanel key={`${detail.kind}-${detail.id}`} kind={detail.kind} id={detail.id} range={period} phrase={phrase} platform={platform} platformName={platformName} onClose={closeDetail} />
+        <DetailPanel
+          key={`${detail.kind}-${detail.id}`}
+          kind={detail.kind}
+          id={detail.id}
+          range={detail.range ?? period}
+          phrase={detail.phrase ?? phrase}
+          platform={platform}
+          platformName={platformName}
+          onClose={closeDetail}
+        />
       )}
     </>
   );

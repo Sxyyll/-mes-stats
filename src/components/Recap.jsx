@@ -8,6 +8,7 @@ import StatusMessage from "./StatusMessage.jsx";
 import Cover from "./Cover.jsx";
 import GenreChips from "./GenreChips.jsx";
 import PlatformSelect from "./PlatformSelect.jsx";
+import { scrollToTop } from "../lib/scroll.js";
 
 // Page « Ton récap » : une année d'écoute en parties (chiffres, mois par mois, tops, genres, découvertes,
 // records, âge de la musique) et l'évolution d'année en année. Les données viennent de src/data/recap.js.
@@ -16,9 +17,6 @@ import PlatformSelect from "./PlatformSelect.jsx";
 const monthLabel = (m) => new Date(2000, m, 1).toLocaleDateString("fr-FR", { month: "long" });
 const oneDecimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 const day = (seconds) => isoDay(new Date(seconds * 1000));
-const toTop = () => {
-  (document.scrollingElement || document.documentElement).scrollTop = 0;
-};
 
 // Une partie de la page, qui apparaît en douceur en descendant.
 function Part({ title, subtitle, className = "", children }) {
@@ -295,7 +293,7 @@ export default function Recap({ platform, platformName, onPlatform, onBack, onOp
   const choices = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
   const choose = (y) => {
     setYear(y);
-    toTop();
+    scrollToTop();
   };
 
   let body;

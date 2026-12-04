@@ -1,8 +1,11 @@
 import { render, screen, fireEvent, act, within, waitFor } from "@testing-library/react";
 import App from "./App.jsx";
-import { fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail } from "./api/stats.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail, fetchRecap, fetchYears } from "./api/stats.js";
+import { defaultRecapYear } from "./data/recap.js";
 
-vi.mock("./api/stats.js", () => ({ fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn(), fetchSearch: vi.fn(), fetchDetail: vi.fn() }));
+vi.mock("./api/stats.js", () => ({
+  fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn(), fetchSearch: vi.fn(), fetchDetail: vi.fn(), fetchRecap: vi.fn(), fetchYears: vi.fn(),
+}));
 
 const failure = () => Object.assign(new Error("fichier des écoutes injoignable"), { kind: "network" });
 
@@ -20,7 +23,8 @@ function defaults({ tracks = ok([item(1, "Supernova", 42)], 413), artists = ok([
 const section = (title) => screen.getByRole("heading", { name: title }).closest("section");
 
 beforeEach(() => {
-  [fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail].forEach((f) => f.mockReset());
+  [fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail, fetchRecap, fetchYears].forEach((f) => f.mockReset());
+  window.history.replaceState(null, "", "/");
 });
 
 test("loads every section for the last 4 weeks by default", async () => {
@@ -306,4 +310,74 @@ test("the platform menu reloads every section and the details for that platform"
   const dialog = await screen.findByRole("dialog", { name: "Supernova" });
   expect(fetchDetail).toHaveBeenCalledWith("track", 7, "four_weeks", spotify);
   expect(await within(dialog).findByText(/écoutes sur Spotify depuis toujours/)).toBeInTheDocument();
+});
+
+// Page « Ton récap »
+const recapYear = defaultRecapYear();
+const aespa = { rank: 1, kind: "artist", id: 0, name: "aespa", artist: null, cover: null, count: 10, before: null };
+function recapDefaults() {
+  fetchRecap.mockImplementation((year) => Promise.resolve({
+    year, partial: true, total: 10, tracks: 1, artists: 1, albums: 1, days: 1, daysInYear: 338, previousYear: year - 1, change: null,
+    months: [], tops: { compare: true, artists: [aespa], tracks: [], albums: [] }, genres: [], discoveries: { count: 0, top: [] }, records: null, age: null,
+  }));
+  fetchYears.mockResolvedValue({ firstYear: 2018, rows: [] });
+}
+const recapTitle = () => screen.findByRole("heading", { level: 1, name: `Ton récap ${recapYear}` });
+
+test("the recap button opens the recap page, back returns to the stats", async () => {
+  defaults();
+  recapDefaults();
+  render(<App />);
+  await screen.findByText("Supernova");
+  fireEvent.click(screen.getByRole("button", { name: /Ton récap/ }));
+  expect(await recapTitle()).toBeInTheDocument();
+  expect(window.location.hash).toBe("#recap");
+  expect(screen.queryByRole("heading", { level: 1, name: "Mes stats" })).toBeNull();
+  act(() => {
+    window.history.replaceState(null, "", "/");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(await screen.findByRole("heading", { level: 1, name: "Mes stats" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { level: 1, name: `Ton récap ${recapYear}` })).toBeNull();
+});
+
+test("opening the site on #recap shows the recap, and ← Mes stats shows the stats", async () => {
+  window.history.replaceState(null, "", "/#recap");
+  defaults();
+  recapDefaults();
+  render(<App />);
+  expect(await recapTitle()).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "← Mes stats" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Mes stats" })).toBeInTheDocument();
+  expect(window.location.hash).toBe("");
+});
+
+test("the recap follows the platform menu", async () => {
+  defaults();
+  recapDefaults();
+  render(<App />);
+  fireEvent.change(screen.getByRole("combobox", { name: "Plateforme" }), { target: { value: "a" } });
+  fireEvent.click(screen.getByRole("button", { name: /Ton récap/ }));
+  await recapTitle();
+  expect(fetchRecap).toHaveBeenCalledWith(recapYear, expect.objectContaining({ platform: "a" }));
+  expect(screen.getByRole("combobox", { name: "Plateforme" })).toHaveValue("a");
+});
+
+test("a fiche opened from the recap covers that year, and back closes it on the recap", async () => {
+  window.history.replaceState(null, "", "/#recap");
+  defaults();
+  recapDefaults();
+  fetchDetail.mockResolvedValue({ ...supernovaDetail, kind: "artist", id: 0, name: "aespa", artist: null });
+  render(<App />);
+  await recapTitle();
+  fireEvent.click(await screen.findByRole("button", { name: /aespa/ }));
+  const dialog = await screen.findByRole("dialog", { name: "aespa" });
+  const days = { from: `${recapYear}-01-01`, to: `${recapYear}-12-31` };
+  expect(fetchDetail).toHaveBeenCalledWith("artist", 0, days, expect.anything());
+  expect(await within(dialog).findByText(new RegExp(`42 en ${recapYear}`))).toBeInTheDocument();
+  act(() => {
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("heading", { level: 1, name: `Ton récap ${recapYear}` })).toBeInTheDocument();
 });

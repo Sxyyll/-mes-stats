@@ -181,3 +181,5 @@ button{cursor:pointer}
   .recap-line-top{grid-column:2/-1}
 }
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+.recap-btn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;min-height:44px;padding:10px 18px;border:0;border-radius:999px;background:var(--mint);color:var(--mint-ink);font:800 15px/1 Sora,Inter,sans-serif}
+.recap-btn:hover{filter:brightness(1.08)}
