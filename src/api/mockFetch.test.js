@@ -18,3 +18,13 @@ test("the offline sample spreads its listens over the four platforms", () => {
   expect(data.p).toHaveLength(data.k.length);
   expect(new Set(data.p)).toEqual(new Set(["s", "a", "y", "v"]));
 });
+
+test("the offline sample albums have a release year", () => {
+  const data = mockDataset(1796000000);
+  const thisYear = new Date(1796000000 * 1000).getFullYear();
+  expect(data.albums.length).toBeGreaterThan(0);
+  for (const album of data.albums) {
+    expect(album[4]).toBeGreaterThanOrEqual(2015);
+    expect(album[4]).toBeLessThanOrEqual(thisYear);
+  }
+});

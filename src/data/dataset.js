@@ -21,8 +21,8 @@ export function decode(json) {
     ds.artists.push({ name, image, genres });
     if (sf) ds.sfArtist.set(sf, i);
   });
-  json.albums.forEach(([name, image, artist, sf], i) => {
-    ds.albums.push({ name, image, artist });
+  json.albums.forEach(([name, image, artist, sf, year], i) => {
+    ds.albums.push({ name, image, artist, year: year || null }); // année de sortie (absente d'un ancien fichier)
     if (sf) ds.sfAlbum.set(sf, i);
   });
   json.tracks.forEach(([title, artists, album, sf], i) => {
@@ -55,7 +55,7 @@ function albumIndex(ds, id, catalog) {
   if (!al) return -1;
   const first = al.artists[0];
   const artist = first ? artistIndex(ds, first.id, catalog, first.name) : -1;
-  const i = ds.albums.push({ name: al.name, image: al.image, artist }) - 1;
+  const i = ds.albums.push({ name: al.name, image: al.image, artist, year: al.year || null }) - 1;
   ds.sfAlbum.set(id, i);
   return i;
 }

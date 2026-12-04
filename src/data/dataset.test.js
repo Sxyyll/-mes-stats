@@ -6,7 +6,7 @@ const file = () => ({
   v: 2,
   cutoff,
   artists: [["aespa", "aespa.jpg", ["k-pop"], 1]],
-  albums: [["Girls", "g.jpg", 0, 7]],
+  albums: [["Girls", "g.jpg", 0, 7, 2024]],
   tracks: [["Girls", [0], 0, 11], ["Savage", [0], -1, 0]],
   t: [cutoff - 5000, 3000],
   k: [1, 0],
@@ -21,16 +21,22 @@ test("decode turns time gaps back into start times and indexes stats.fm ids", ()
   expect(ds.track).toEqual([1, 0]);
   expect(ds.tracks[0]).toEqual({ title: "Girls", artists: [0], album: 0 });
   expect(ds.artists[0]).toEqual({ name: "aespa", image: "aespa.jpg", genres: ["k-pop"] });
-  expect(ds.albums[0]).toEqual({ name: "Girls", image: "g.jpg", artist: 0 });
+  expect(ds.albums[0]).toEqual({ name: "Girls", image: "g.jpg", artist: 0, year: 2024 });
   expect(ds.sfTrack.get(11)).toBe(0);
   expect(ds.sfAlbum.get(7)).toBe(0);
   expect(ds.sfArtist.get(1)).toBe(0);
 });
 
+test("an album without a release year (older file, or 0) has year null", () => {
+  const older = { ...file(), albums: [["Girls", "g.jpg", 0, 7], ["Undated", "", 0, 8, 0]] };
+  const ds = decode(older);
+  expect(ds.albums.map((a) => a.year)).toEqual([null, null]);
+});
+
 test("addLive appends new listens, creating missing tracks, albums and artists, in time order", () => {
   const ds = decode(file());
   const catalog = {
-    albums: new Map([[8, { name: "Whiplash", image: "w.jpg", artists: [{ id: 2, name: "WINTER" }] }]]),
+    albums: new Map([[8, { name: "Whiplash", image: "w.jpg", artists: [{ id: 2, name: "WINTER" }], year: 2024 }]]),
     artists: new Map([[2, { name: "WINTER", image: "winter.jpg", genres: ["k-pop"] }]]),
   };
   addLive(ds, [
@@ -42,7 +48,7 @@ test("addLive appends new listens, creating missing tracks, albums and artists, 
   // La plateforme suit chaque écoute, même rangée au milieu (synchro -2 Apple Music, -1 Spotify).
   expect(ds.platform).toEqual(["a", "a", "s", "s"]);
   expect(ds.tracks[2]).toEqual({ title: "Up", artists: [1], album: 1 });
-  expect(ds.albums[1]).toEqual({ name: "Whiplash", image: "w.jpg", artist: 1 });
+  expect(ds.albums[1]).toEqual({ name: "Whiplash", image: "w.jpg", artist: 1, year: 2024 });
   expect(ds.artists[1]).toEqual({ name: "WINTER", image: "winter.jpg", genres: ["k-pop"] });
 });
 

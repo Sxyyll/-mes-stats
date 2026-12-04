@@ -4,7 +4,10 @@ import { buildDataset } from "./dataset.js";
 const cutoff = Date.parse("2026-12-02T22:00:00.000Z") / 1000;
 const iso = (s) => new Date(s * 1000).toISOString();
 const catalog = {
-  albums: new Map([[7, { name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }] }]]),
+  albums: new Map([
+    [7, { name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }], year: 2024 }],
+    [8, { name: "Undated", image: "", artists: [{ id: 1, name: "aespa" }], year: null }],
+  ]),
   artists: new Map([
     [1, { name: "aespa", image: "aespa.jpg", genres: ["k-pop"] }],
     [2, { name: "nævis", image: "", genres: [] }],
@@ -30,7 +33,7 @@ test("buildDataset merges stats.fm and YouTube Music listens into compact tables
   const a = (name) => data.artists.findIndex((x) => x[0] === name);
   expect(data.artists[a("aespa")]).toEqual(["aespa", "aespa.jpg", ["k-pop"], 1]);
   expect(data.artists).toHaveLength(2);
-  expect(data.albums).toEqual([["Girls", "g.jpg", a("aespa"), 7]]);
+  expect(data.albums).toEqual([["Girls", "g.jpg", a("aespa"), 7, 2024]]);
   const tr = (title) => data.tracks.findIndex((x) => x[0] === title);
   expect(data.tracks[tr("Girls")]).toEqual(["Girls", [a("aespa"), a("nævis")], 0, 11]);
   expect(data.tracks[tr("Savage")]).toEqual(["Savage", [a("aespa")], -1, 0]);
@@ -73,4 +76,10 @@ test("a YouTube video is kept even right next to the same song on stats.fm", () 
   // Drama (s1) commence à −4000 ; la vidéo une minute après n'est pas un doublon : plateforme à part.
   const { data } = buildDataset({ streams, catalog, ytm: [], youtube: [[cutoff - 3940, "aespa", "Drama", "f", "RARP"]], cutoff });
   expect(data.p).toBe("svs");
+});
+
+test("an album without a release date is written with year 0", () => {
+  const undated = [{ id: "u", importId: -1, endTime: iso(cutoff - 100), playedMs: 60000, trackId: 60, trackName: "Old", albumId: 8, artistIds: [1] }];
+  const { data } = buildDataset({ streams: undated, catalog, ytm: [], cutoff });
+  expect(data.albums).toEqual([["Undated", "", 0, 8, 0]]);
 });

@@ -30,10 +30,12 @@ test("fetchStreams throws a clear error on HTTP failure", async () => {
 
 test("fetchCatalog keeps images, genres and album artists", async () => {
   const fetchImpl = vi.fn(async (url) => ok({ items: url.includes("/albums/")
-    ? [{ id: 7, name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }], label: "x" }]
+    ? [{ id: 7, name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }], label: "x", releaseDate: 1719446400000 }, { id: 8, name: "Old", artists: [] }]
     : [{ id: 1, name: "aespa", image: "a.jpg", genres: ["k-pop"], followers: 9 }] }));
   const { albums, artists } = await fetchCatalog([s("x", "2026-01-01T00:00:00.000Z", { albumId: 7, artistIds: [1] })], { fetchImpl });
-  expect(albums.get(7)).toEqual({ name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }] });
+  // Année de sortie (UTC) de l'album ; null quand stats.fm n'en donne pas.
+  expect(albums.get(7)).toEqual({ name: "Girls", image: "g.jpg", artists: [{ id: 1, name: "aespa" }], year: 2024 });
+  expect(albums.get(8)).toEqual({ name: "Old", image: "", artists: [], year: null });
   expect(artists.get(1)).toEqual({ name: "aespa", image: "a.jpg", genres: ["k-pop"] });
 });
 

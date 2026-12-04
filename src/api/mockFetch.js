@@ -23,7 +23,9 @@ export function mockDataset(now = Math.floor(Date.now() / 1000)) {
     }
     return artistIdx.get(name);
   };
-  const albums = fx.release_groups.map((r) => [r.release_group_name, "", artist(r.artist_name), 0]);
+  // Années de sortie d'exemple, de 2015 à l'année en cours.
+  const thisYear = new Date(now * 1000).getFullYear();
+  const albums = fx.release_groups.map((r, i) => [r.release_group_name, "", artist(r.artist_name), 0, thisYear - (i % (thisYear - 2014))]);
   const albumOf = (name, a) => albums.findIndex(([n, , ai]) => n === name && ai === a);
 
   const tracks = [];

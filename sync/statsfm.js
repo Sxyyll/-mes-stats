@@ -39,7 +39,7 @@ async function lookup(kind, ids, chunk, fetchImpl, pick) {
   return found;
 }
 
-// Albums (nom, pochette, artistes) et artistes (nom, photo, genres) cités par les écoutes.
+// Albums (nom, pochette, artistes, année de sortie) et artistes (nom, photo, genres) cités par les écoutes.
 export async function fetchCatalog(streams, { chunk = 100, fetchImpl = fetch } = {}) {
   const albumIds = [...new Set(streams.map((s) => s.albumId).filter((id) => id != null))];
   const artistIds = [...new Set(streams.flatMap((s) => s.artistIds || []))];
@@ -48,6 +48,7 @@ export async function fetchCatalog(streams, { chunk = 100, fetchImpl = fetch } =
       name: a.name,
       image: a.image || "",
       artists: (a.artists || []).map(({ id, name }) => ({ id, name })),
+      year: a.releaseDate ? new Date(a.releaseDate).getUTCFullYear() : null, // année de sortie
     })),
     artists: await lookup("artists", artistIds, chunk, fetchImpl, (a) => ({
       name: a.name,

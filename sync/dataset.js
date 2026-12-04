@@ -3,7 +3,7 @@
 // Format v2 :
 //   cutoff  : coupure (s) — le fichier contient les écoutes stats.fm terminées avant
 //   artists : [nom, photo, genres[], id stats.fm ou 0]
-//   albums  : [nom, pochette, index de l'artiste ou -1, id stats.fm]
+//   albums  : [nom, pochette, index de l'artiste ou -1, id stats.fm, année de sortie ou 0]
 //   tracks  : [titre, index des artistes[], index de l'album ou -1, id stats.fm ou 0]
 //   t       : débuts des écoutes triés : le premier en secondes, puis les écarts
 //   k       : index du titre de chaque écoute
@@ -39,7 +39,7 @@ export function buildDataset({ streams, catalog, ytm, youtube = [], cutoff }) {
     if (!al) return -1;
     const first = al.artists[0];
     const artist = first ? sfArtist(first.id, first.name) : -1;
-    const i = albums.push([al.name, al.image || "", artist, id]) - 1;
+    const i = albums.push([al.name, al.image || "", artist, id, al.year || 0]) - 1;
     albumBySf.set(id, i);
     return i;
   };
