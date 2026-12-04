@@ -255,6 +255,7 @@ test("the detail follows the chosen dates", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Supernova" });
   expect(fetchDetail).toHaveBeenCalledWith("track", 7, { from: "2025-03-01", to: "2025-04-15" }, expect.anything());
   expect(await within(dialog).findByText("n°3 de tes titres du 1er mars au 15 avril 2025")).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: "Dates choisies" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the phone back button closes the detail", async () => {
@@ -266,12 +267,64 @@ test("the phone back button closes the detail", async () => {
 });
 
 test("closing with the button goes back in history once", async () => {
-  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
   await openSupernova();
   fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(back).toHaveBeenCalledTimes(1);
-  back.mockRestore();
+  expect(go).toHaveBeenCalledWith(-1);
+  go.mockRestore();
+});
+
+// Fiche d'aespa avec Supernova dans ses titres ; la fiche de Supernova ouvre aussi sur son album.
+const aespaDetail = {
+  ...supernovaDetail, kind: "artist", id: 0, name: "aespa", artist: null, distinct: 1,
+  topTracks: [{ kind: "track", id: 7, name: "Supernova", artist: "aespa", cover: null, count: 42, rank: 1 }],
+};
+function openAespa() {
+  defaults();
+  fetchDetail.mockImplementation((kind) => Promise.resolve(kind === "artist" ? aespaDetail : supernovaDetail));
+  fetchSearch.mockResolvedValue({ tracks: [], artists: [{ kind: "artist", id: 0, name: "aespa", artist: null, count: 115471, cover: null }], albums: [] });
+  render(<App />);
+  const input = within(screen.getByRole("banner")).getByRole("combobox", { name: "Chercher un titre, un artiste ou un album" });
+  fireEvent.change(input, { target: { value: "aesp" } });
+  return screen.findByRole("option", { name: /aespa/ }).then((o) => {
+    fireEvent.click(o);
+    return screen.findByRole("dialog", { name: "aespa" });
+  });
+}
+
+test("from an artist fiche a track opens on top; back returns to the artist; ✕ closes everything", async () => {
+  const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
+  const dialog = await openAespa();
+  fireEvent.click(within(within(dialog).getByRole("list", { name: "Tes titres les plus écoutés" })).getByRole("button", { name: /Supernova/ }));
+  expect(await screen.findByRole("dialog", { name: "Supernova" })).toBeInTheDocument();
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  act(() => {
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { fiche: true } }));
+  });
+  const back = await screen.findByRole("dialog", { name: "aespa" });
+  fireEvent.click(within(within(back).getByRole("list", { name: "Tes titres les plus écoutés" })).getByRole("button", { name: /Supernova/ }));
+  await screen.findByRole("dialog", { name: "Supernova" });
+  fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(go).toHaveBeenCalledWith(-2);
+  expect(document.querySelector(".page")).not.toHaveAttribute("inert");
+  go.mockRestore();
+});
+
+test("the nested fiche keeps the switch choice", async () => {
+  const dialog = await openAespa();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Depuis toujours" }));
+  const list = await within(dialog).findByRole("list", { name: "Tes titres les plus écoutés" });
+  fireEvent.click(within(list).getByRole("button", { name: /Supernova/ }));
+  await screen.findByRole("dialog", { name: "Supernova" });
+  expect(fetchDetail).toHaveBeenLastCalledWith("track", 7, "all_time", expect.anything());
+  expect(screen.getByRole("button", { name: "Depuis toujours" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the switch is named after the period", async () => {
+  const dialog = await openSupernova();
+  expect(within(within(dialog).getByRole("group", { name: "Période de la fiche" })).getByRole("button", { name: "4 semaines" })).toBeInTheDocument();
 });
 
 test("the search box is in the header and opens what it finds", async () => {
@@ -380,6 +433,7 @@ test("a fiche opened from the recap covers that year, and back closes it on the 
   const days = { from: `${recapYear}-01-01`, to: `${recapYear}-12-31` };
   expect(fetchDetail).toHaveBeenCalledWith("artist", 0, days, expect.anything());
   expect(await within(dialog).findByText(`n°3 de tes artistes en ${recapYear}`)).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: String(recapYear) })).toHaveAttribute("aria-pressed", "true");
   act(() => {
     window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   });

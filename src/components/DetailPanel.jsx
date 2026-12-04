@@ -182,8 +182,11 @@ export default function DetailPanel({ kind, id, range, phrase, label, allTime = 
     <div className="detail-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} className="detail" role="dialog" aria-modal="true" aria-label={name ?? "Fiche"} tabIndex={-1}>
         <button type="button" className="icon-btn detail-close" aria-label="Fermer" onClick={onClose}>✕</button>
-        {stale ? (
-          <div className="detail-stale" aria-busy="true">{body(shown.current)}</div>
+        {stat.state === "ok" || stale ? (
+          // Même enveloppe avant, pendant et après un rechargement : rien n'est reconstruit à l'écran.
+          <div className={stale ? "detail-stale" : undefined} aria-busy={stale ? "true" : undefined}>
+            {body(stat.state === "ok" ? stat.data : shown.current)}
+          </div>
         ) : (
           <SectionBody stat={stat} skeletonHeight={320}>
             {body}

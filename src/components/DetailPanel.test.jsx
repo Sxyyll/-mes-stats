@@ -101,6 +101,17 @@ test("the switch opens on the period it came from and keeps the fiche while swit
   expect(within(dialog).queryByLabelText("Chargement")).toBeNull();
 });
 
+test("switching keeps the same elements on screen, so a touch during the reload is not lost", async () => {
+  open();
+  const dialog = await screen.findByRole("dialog", { name: "Supernova" });
+  const tiles = within(dialog).getByRole("list", { name: "Chiffres" });
+  fetchDetail.mockResolvedValue({ ...supernova, inPeriod: 1234 });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Depuis toujours" }));
+  expect(tiles.isConnected).toBe(true);
+  await within(dialog).findByText(number(1234));
+  expect(tiles.isConnected).toBe(true);
+});
+
 test("the switch can open on all time, and is absent when the fiche comes from all time", async () => {
   open({}, { allTime: true });
   await screen.findByRole("dialog", { name: "Supernova" });

@@ -32,6 +32,8 @@ export default function App() {
   // Période demandée aux sections : un identifiant de RANGES, ou les jours choisis.
   const period = range === "custom" ? dates : range;
   const phrase = range === "custom" ? periodPhrase(dates.from, dates.to) : RANGES.find((r) => r.id === range).phrase;
+  // Nom du bouton de la période dans l'interrupteur des fiches.
+  const periodLabel = range === "custom" ? "Dates choisies" : RANGES.find((r) => r.id === range).label;
   const [platform, setPlatform] = useState(DEFAULT_PLATFORM);
   const platformName = platform === "all" ? null : PLATFORMS.find((p) => p.id === platform).label;
 
@@ -69,19 +71,30 @@ export default function App() {
     scrollToTop();
   };
 
-  // Fiche ouverte ({ kind, id }, et l'année si elle vient du récap) ; le bouton retour du téléphone la ferme.
-  const [detail, setDetail] = useState(null);
+  // Fiches ouvertes, une par-dessus l'autre ({ kind, id, allTime }, et l'année si elle vient du récap) :
+  // seule la dernière est affichée ; le bouton retour du téléphone revient à la précédente, ✕ ferme tout.
+  const [fiches, setFiches] = useState([]);
+  const detail = fiches.length ? fiches[fiches.length - 1] : null;
   const openDetail = useCallback((kind, id, year) => {
     window.history.pushState({ fiche: true }, "", window.location.href);
     const range = year ? { from: `${year}-01-01`, to: `${year}-12-31` } : null;
-    setDetail({ kind, id, range, phrase: year ? `en ${year}` : null });
+    setFiches([{ kind, id, range, phrase: year ? `en ${year}` : null, label: year ? String(year) : null, allTime: false }]);
+  }, []);
+  // Depuis une fiche : la nouvelle garde la période et le choix de l'interrupteur (gardé aussi par celle d'avant).
+  const openNested = useCallback((kind, id, allTime) => {
+    window.history.pushState({ fiche: true }, "", window.location.href);
+    setFiches((list) => {
+      const current = { ...list[list.length - 1], allTime };
+      return [...list.slice(0, -1), current, { ...current, kind, id }];
+    });
   }, []);
   const closeDetail = useCallback(() => {
-    setDetail(null);
-    if (window.history.state?.fiche) window.history.back();
-  }, []);
+    const open = fiches.length;
+    setFiches([]);
+    if (open && window.history.state?.fiche) window.history.go(-open);
+  }, [fiches.length]);
   useEffect(() => {
-    const onBack = () => setDetail(null);
+    const onBack = () => setFiches((list) => list.slice(0, -1));
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
@@ -160,14 +173,17 @@ export default function App() {
 
       {detail && (
         <DetailPanel
-          key={`${detail.kind}-${detail.id}`}
+          key={`${fiches.length}-${detail.kind}-${detail.id}`}
           kind={detail.kind}
           id={detail.id}
           range={detail.range ?? period}
           phrase={detail.phrase ?? phrase}
+          label={detail.label ?? periodLabel}
+          allTime={detail.allTime}
           platform={platform}
           platformName={platformName}
           onClose={closeDetail}
+          onOpen={openNested}
         />
       )}
     </>
