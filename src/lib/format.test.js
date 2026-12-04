@@ -1,4 +1,4 @@
-import { fullDate, dateTime, monthName, periodPhrase } from "./format.js";
+import { fullDate, dateTime, monthName, periodPhrase, ordinal, percentChange, number } from "./format.js";
 
 const sec = (...args) => new Date(...args).getTime() / 1000; // heure locale
 
@@ -20,4 +20,15 @@ test("periodPhrase says which days were chosen, the year once when it is the sam
   expect(periodPhrase("2025-04-01", "2025-04-15")).toBe("du 1er au 15 avril 2025");
   expect(periodPhrase("2025-03-03", "2025-03-03")).toBe("le 3 mars 2025");
   expect(periodPhrase("2024-12-28", "2025-01-03")).toBe("du 28 décembre 2024 au 3 janvier 2025");
+});
+
+test("ordinal writes 1er, 2e… with superscript letters", () => {
+  expect(ordinal(1)).toBe("1ᵉʳ");
+  expect(ordinal(3)).toBe("3ᵉ");
+});
+
+test("percentChange writes a signed percentage", () => {
+  expect(percentChange(12)).toBe("+12 %");
+  expect(percentChange(-8)).toBe("−8 %");
+  expect(percentChange(1234)).toBe(`+${number(1234)} %`);
 });

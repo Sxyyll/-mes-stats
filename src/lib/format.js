@@ -62,3 +62,13 @@ export function isoDay(date) {
   const two = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
+
+// Place dans un classement : « 1ᵉʳ », « 3ᵉ ».
+export function ordinal(n) {
+  return n === 1 ? "1ᵉʳ" : `${n}ᵉ`;
+}
+
+// Évolution en pourcentage : « +12 % », « −8 % ».
+export function percentChange(n) {
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${nf.format(Math.abs(n))} %`;
+}
