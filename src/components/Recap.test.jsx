@@ -28,6 +28,7 @@ const sample = (y) => ({
   months: [
     { month: 0, count: 3210, artist: artist(0, "aespa", 2000), track: track(5, "Whiplash", 300) },
     { month: 1, count: 0, artist: null, track: null },
+    { month: 2, count: 900, artist: artist(7, "Steve Jablonsky", 400), track: track(8, "Hold On Tight", 120) },
   ],
   tops: {
     compare: true,
@@ -97,8 +98,10 @@ test("month by month with each month's number one", async () => {
   const months = within(part("Mois par mois"));
   const january = months.getByText("janvier").closest("li");
   expect(within(january).getByText("aespa")).toBeInTheDocument();
-  expect(within(january).getByText("Whiplash")).toBeInTheDocument();
+  expect(within(january).getByText("♪ Whiplash")).toBeInTheDocument();
   expect(within(months.getByText("février").closest("li")).getByText("—")).toBeInTheDocument();
+  // Le titre n°1 d'un mois peut être d'un autre artiste que l'artiste n°1 : son artiste est écrit.
+  expect(within(months.getByText("mars").closest("li")).getByText("♪ Hold On Tight — aespa")).toBeInTheDocument();
 });
 
 test("tops show last year's place and open the fiche for that year", async () => {
@@ -107,7 +110,7 @@ test("tops show last year's place and open the fiche for that year", async () =>
   const tops = within(part("Tes tops"));
   expect(tops.getByText(`2ᵉ en ${year - 1}`)).toBeInTheDocument();
   expect(tops.getByText(`7ᵉ en ${year - 1}`)).toBeInTheDocument();
-  expect(tops.getByText("=")).toBeInTheDocument();
+  expect(tops.getByText(`= 1ᵉʳ en ${year - 1}`)).toBeInTheDocument();
   expect(tops.getByText("nouveau")).toBeInTheDocument();
   expect(tops.getByText("découvert le 12 mars 2021")).toBeInTheDocument();
   fireEvent.click(tops.getByRole("button", { name: /Gracie Abrams/ }));
@@ -119,7 +122,7 @@ test("the first year shows no places", async () => {
   show({ tops: { ...s.tops, compare: false } });
   await screen.findByText(number(39857));
   expect(screen.queryByText("nouveau")).toBeNull();
-  expect(screen.queryByText("=")).toBeNull();
+  expect(screen.queryByText(/^= /)).toBeNull();
 });
 
 test("discoveries, records and the age of the music", async () => {

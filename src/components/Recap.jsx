@@ -34,11 +34,11 @@ function Part({ title, subtitle, className = "", children }) {
   );
 }
 
-// Place de l'année d'avant : « 3ᵉ en 2025 », « = », « nouveau ».
+// Place de l'année d'avant : « ↑ 3ᵉ en 2025 », « = 1ᵉʳ en 2025 », « nouveau ».
 function Place({ item, compare, previousYear }) {
   if (!compare) return null;
   if (item.before === null) return <span className="place new">nouveau</span>;
-  if (item.before === item.rank) return <span className="place">=</span>;
+  if (item.before === item.rank) return <span className="place">{`= ${ordinal(item.before)} en ${previousYear}`}</span>;
   const up = item.before > item.rank;
   return (
     <span className={`place ${up ? "up" : "down"}`}>
@@ -105,7 +105,11 @@ function BarLine({ label, count, max, top, tag }) {
         <span className="recap-line-top">
           <Cover src={top.artist.cover} name={top.artist.name} size={28} round />
           <span className="name">{top.artist.name}</span>
-          {top.track && <span className="artist">{top.track.name}</span>}
+          {top.track && (
+            <span className="artist">
+              {`♪ ${top.track.name}${top.track.artist && top.track.artist !== top.artist.name ? ` — ${top.track.artist}` : ""}`}
+            </span>
+          )}
         </span>
       )}
     </>
@@ -237,17 +241,17 @@ function YearRecap({ d, onOpen }) {
             <li>
               <span className="recap-kicker">Jour record</span>
               <strong>{fullDate(d.records.day.at)}</strong>
-              <span>{listens(d.records.day.count)}</span>
+              <span className="recap-sub">{listens(d.records.day.count)}</span>
             </li>
             <li>
               <span className="recap-kicker">Mois record</span>
-              <strong>{monthLabel(d.records.month.month)}</strong>
-              <span>{listens(d.records.month.count)}</span>
+              <strong className="recap-cap">{monthLabel(d.records.month.month)}</strong>
+              <span className="recap-sub">{listens(d.records.month.count)}</span>
             </li>
             <li>
               <span className="recap-kicker">Plus longue série</span>
               <strong>{streak.days > 1 ? `${streak.days} jours d'affilée avec ${streak.artist.name}` : `1 jour avec ${streak.artist.name}`}</strong>
-              <span>{periodPhrase(day(streak.from), day(streak.to))}</span>
+              <span className="recap-sub">{periodPhrase(day(streak.from), day(streak.to))}</span>
             </li>
           </ul>
         </Part>

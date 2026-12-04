@@ -140,7 +140,7 @@ button{cursor:pointer}
 .recap-tiles{margin-top:24px}
 .recap-lines{list-style:none;margin:0;padding:0}
 .recap-line{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.5em minmax(0,1.3fr);align-items:center;gap:6px 14px;padding:8px;border-radius:8px}
-.recap-line-label{font-weight:700;text-transform:capitalize;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.recap-line-label{font-weight:700;text-transform:capitalize;display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;white-space:nowrap}
 .recap-bar{height:10px;border-radius:999px;background:var(--surface);overflow:hidden}
 .recap-bar span{display:block;height:100%;border-radius:999px;background:#5d5e67}
 .recap-line.on .recap-bar span{background:var(--mint)}
@@ -174,7 +174,8 @@ button{cursor:pointer}
 .recap-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
 .recap-cards li{background:var(--surface);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px}
 .recap-cards strong{font:800 18px/1.25 Sora,Inter,sans-serif}
-.recap-cards li>span:last-child:not(.recap-kicker){color:var(--muted);font-size:14px}
+.recap-sub{color:var(--muted);font-size:14px}
+.recap-cap{text-transform:capitalize}
 .recap-oldest-row{display:flex;align-items:center;gap:12px;margin-top:4px}
 @media (max-width:600px){
   .recap-line{grid-template-columns:5.6em minmax(0,1fr) auto;padding:8px 4px}
