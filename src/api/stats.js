@@ -5,6 +5,7 @@
 import { getDataset, platformView } from "../data/dataset.js";
 import { rangeBounds, top, clock, genres, recent } from "../data/stats.js";
 import { search, detail } from "../data/search.js";
+import { recap, years } from "../data/recap.js";
 
 const listensOf = async (platform) => platformView(await getDataset(), platform);
 
@@ -37,4 +38,13 @@ export async function fetchSearch(query, { platform } = {}) {
 export async function fetchDetail(kind, id, range, { now, platform } = {}) {
   const { from, to } = rangeBounds(range, now);
   return detail(await listensOf(platform), kind, id, from, now, to);
+}
+
+// Page « Ton récap » : une année entière (jusqu'à maintenant pour l'année en cours), puis une ligne par année.
+export async function fetchRecap(year, { now, platform } = {}) {
+  return recap(await listensOf(platform), year, now);
+}
+
+export async function fetchYears({ now, platform } = {}) {
+  return years(await listensOf(platform), now);
 }

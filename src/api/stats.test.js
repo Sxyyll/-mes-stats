@@ -93,3 +93,19 @@ test("sections can count the listens of chosen days only", async () => {
   expect(await fetchRecent({ range: { from: "2026-11-01", to: "2026-11-17" } })).toEqual([]);
   expect(await fetchRecent({ range: "four_weeks" })).toHaveLength(3);
 });
+
+test("fetchRecap computes a year for one platform", async () => {
+  serve();
+  const { fetchRecap } = await import("./stats.js");
+  const res = await fetchRecap(2026, { platform: "y", now: new Date(2026, 11, 4) });
+  expect(res).toMatchObject({ year: 2026, total: 1 });
+  expect(res.tops.artists[0].name).toBe("WINTER");
+});
+
+test("fetchYears lists the years of all platforms", async () => {
+  serve();
+  const { fetchYears } = await import("./stats.js");
+  const { rows } = await fetchYears({ now: new Date(2026, 11, 4) });
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ year: 2026, total: 3, artist: { name: "aespa" }, track: { name: "Whiplash" } });
+});

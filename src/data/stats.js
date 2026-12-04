@@ -56,8 +56,8 @@ function indexAt(ds, time) {
   }
   return lo;
 }
-const firstIndex = (ds, from) => (from == null ? 0 : indexAt(ds, from));
-const endIndex = (ds, to) => (to == null ? ds.at.length : indexAt(ds, to));
+export const firstIndex = (ds, from) => (from == null ? 0 : indexAt(ds, from));
+export const endIndex = (ds, to) => (to == null ? ds.at.length : indexAt(ds, to));
 
 export const collator = new Intl.Collator("fr");
 // Nom donné par stats.fm aux titres qu'il n'a pas reconnus : l'écoute compte, mais pas dans le top titres.
