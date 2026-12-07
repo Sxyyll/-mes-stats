@@ -15,3 +15,6 @@ export const DEDUPE_WINDOW_SEC = 600;
 
 // Le robot revérifie les 30 derniers jours à chaque passage.
 export const LOOKBACK_DAYS = 30;
+
+// Adresse du site en ligne (le robot y relit les classements des fans de la veille).
+export const SITE_URL = "https://sxyyll.github.io/-mes-stats/";

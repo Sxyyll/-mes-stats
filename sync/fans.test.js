@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { placeOf, collectFans } from "./fans.js";
+import { placeOf, collectFans, runFans } from "./fans.js";
+import { SITE_URL } from "./config.js";
 
 const API = "https://api.stats.fm/api/v1";
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
@@ -82,4 +83,37 @@ test("collectFans drops a failing item when yesterday has no row for it, even if
   const res = await run(fetchImpl, { previous: { v: 1, at: "x", ranges: {} } });
   expect(res.file.ranges.lifetime.artists).toEqual([[7, 2, 3, 111, 900, 10]]);
   expect(res.file.ranges.lifetime.tracks).toEqual([]);
+});
+
+const SITE = `${SITE_URL}data/fans.json`;
+const lines = (log) => log.mock.calls.map((args) => args.join(" "));
+
+test("runFans fetches yesterday's file from the site and logs a summary without the key", async () => {
+  const previous = { v: 1, at: "2026-12-06T04:20:00.000Z", ranges: {} };
+  const fetchImpl = vi.fn(async (url) => (url === SITE ? ok(previous) : fail(401)));
+  const log = vi.fn();
+  expect(await runFans({ token: "SECRET-KEY", fetchImpl, log, now: NOW })).toEqual(previous);
+  expect(lines(log).some((l) => l.includes("clé stats.fm à renouveler"))).toBe(true);
+  expect(lines(log).some((l) => l.includes("SECRET-KEY"))).toBe(false);
+});
+
+test("runFans never throws: no previous file online and stats.fm down → null", async () => {
+  const fetchImpl = vi.fn(async (url) => {
+    if (url === SITE) return fail(404);
+    throw new Error("getaddrinfo ENOTFOUND api.stats.fm");
+  });
+  const log = vi.fn();
+  expect(await runFans({ token: "K", fetchImpl, log, now: NOW })).toBeNull();
+});
+
+test("runFans logs how many leaderboards and places were read", async () => {
+  const fetchImpl = api({
+    ...tops,
+    [`${API}/artists/7/top/listeners?range=lifetime`]: ok(board),
+    [`${API}/tracks/9/top/listeners?range=lifetime`]: ok(board),
+  });
+  const log = vi.fn();
+  const file = await runFans({ token: "K", fetchImpl, log, now: NOW, limits, pause: 0 });
+  expect(file.ranges.lifetime.artists).toEqual([[7, 2, 3, 111, 900, 10]]);
+  expect(lines(log).some((l) => l.includes("fans : 2 classements"))).toBe(true);
 });

@@ -30,6 +30,10 @@ jobs:
       - run: npx vitest run
       - name: Fichier de toutes les écoutes (stats.fm + YouTube Music)
         run: node sync/build-data.js public/data/listens.json
+      - name: Classements des fans (stats.fm)
+        run: node sync/build-fans.js public/data/fans.json
+        env:
+          STATSFM_TOKEN: ${{ secrets.STATSFM_TOKEN }}
       - run: npx vite build
       - uses: actions/upload-pages-artifact@v3
         with:
