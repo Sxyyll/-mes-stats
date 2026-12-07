@@ -109,3 +109,53 @@ test("fetchYears lists the years of all platforms", async () => {
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ year: 2026, total: 3, artist: { name: "aespa" }, track: { name: "Whiplash" } });
 });
+
+const fansFile = { v: 1, at: "2026-12-07T04:20:00.000Z", ranges: { lifetime: { artists: [[1, 61, 1000, 111111, 729092, 9974], [2, 1, 1000, 40, 40, 2]], tracks: [], albums: [[7, 5, 1000, 7106, 56673, 78]] } } };
+function serveFans(fansResponse = () => ok(fansFile)) {
+  const fetch = vi.fn(async (url) => (url === "./data/listens.json" ? ok(file) : url === "./data/fans.json" ? fansResponse() : ok({ items: [] })));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+test("fetchDetail adds the place among stats.fm fans, only with every platform", async () => {
+  serveFans();
+  const { fetchDetail } = await import("./stats.js");
+  expect((await fetchDetail("artist", 0, "all_time")).fans).toEqual({ place: 61, size: 1000, mine: 111111, first: 729092, last: 9974, phrase: "depuis toujours" });
+  expect((await fetchDetail("artist", 0, "all_time", { platform: "all" })).fans.place).toBe(61);
+  expect((await fetchDetail("artist", 0, "all_time", { platform: "s" })).fans).toBeNull();
+  expect((await fetchDetail("track", 1, "all_time")).fans).toBeNull();
+});
+
+test("fetchDetail still works when the fans file cannot be read", async () => {
+  serveFans(() => ({ ok: false, status: 500, json: async () => ({}) }));
+  const { fetchDetail } = await import("./stats.js");
+  const res = await fetchDetail("artist", 0, "all_time");
+  expect(res).toMatchObject({ name: "aespa", total: 2 });
+  expect(res.fans).toBeNull();
+});
+
+test("fetchDetail still works when the fans file is unreachable", async () => {
+  serveFans(() => Promise.reject(new TypeError("Failed to fetch")));
+  const { fetchDetail } = await import("./stats.js");
+  expect((await fetchDetail("artist", 0, "all_time")).fans).toBeNull();
+});
+
+test("fetchFans lists the best places with names, kinds and covers", async () => {
+  serveFans();
+  const { fetchFans } = await import("./stats.js");
+  const res = await fetchFans("this_week", { platform: "all" });
+  expect(res.at).toBe(Date.parse("2026-12-07T04:20:00.000Z") / 1000);
+  expect(res.phrase).toBe("depuis toujours");
+  expect(res.items).toEqual([
+    { kind: "artist", id: 1, name: "WINTER", sub: "artiste", cover: null, place: 1, size: 1000 },
+    { kind: "album", id: 0, name: "Whiplash", sub: "album · aespa", cover: "w.jpg", place: 5, size: 1000 },
+    { kind: "artist", id: 0, name: "aespa", sub: "artiste", cover: "aespa.jpg", place: 61, size: 1000 },
+  ]);
+  expect(await fetchFans("all_time", { platform: "y" })).toBeNull();
+});
+
+test("fetchFans gives nothing without a fans file", async () => {
+  serve();
+  const { fetchFans } = await import("./stats.js");
+  expect(await fetchFans("all_time")).toBeNull();
+});

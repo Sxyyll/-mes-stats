@@ -4,11 +4,14 @@
 // range : un identifiant de RANGES, ou des jours choisis { from, to } (« AAAA-MM-JJ », voir rangeBounds).
 import { getDataset, platformView } from "../data/dataset.js";
 import { rangeBounds, top, clock, genres, recent } from "../data/stats.js";
-import { search } from "../data/search.js";
+import { search, hit } from "../data/search.js";
 import { detail } from "../data/detail.js";
 import { recap, years } from "../data/recap.js";
+import { getFans, fanPlace, bestPlaces } from "../data/fans.js";
 
 const listensOf = async (platform) => platformView(await getDataset(), platform);
+// Les places parmi les fans viennent de stats.fm (Spotify + Apple Music) : seulement avec toutes les plateformes.
+const fansOf = (platform) => (!platform || platform === "all" ? getFans() : null);
 
 // entity : recordings | artists | release-groups
 export async function fetchTop(entity, range, { now, platform } = {}) {
@@ -36,9 +39,24 @@ export async function fetchSearch(query, { platform } = {}) {
 }
 
 // kind : track | artist | album ; id : son index dans le jeu de données.
+// fans : place parmi les fans sur stats.fm pour cette période (voir data/fans.js), ou null.
 export async function fetchDetail(kind, id, range, { now, platform } = {}) {
   const { from, to } = rangeBounds(range, now);
-  return detail(await listensOf(platform), kind, id, from, now, to);
+  const [ds, fans] = await Promise.all([listensOf(platform), fansOf(platform)]);
+  return { ...detail(ds, kind, id, from, now, to), fans: fanPlace(fans, kind, id, range) };
+}
+
+// Partie « Toi face aux autres fans » : les 10 meilleures places, ou null (autre plateforme, pas de fichier).
+const SORT = { artist: "artiste", track: "titre", album: "album" };
+export async function fetchFans(range, { platform } = {}) {
+  const [ds, fans] = await Promise.all([getDataset(), fansOf(platform)]);
+  const best = bestPlaces(fans, range);
+  if (!best) return null;
+  const items = best.items.map(({ kind, id, place, size }) => {
+    const h = hit(ds, kind, id);
+    return { kind, id, name: h.name, sub: h.artist ? `${SORT[kind]} · ${h.artist}` : SORT[kind], cover: h.cover, place, size };
+  });
+  return { at: best.at, phrase: best.phrase, items };
 }
 
 // Page « Ton récap » : une année entière (jusqu'à maintenant pour l'année en cours), puis une ligne par année.
