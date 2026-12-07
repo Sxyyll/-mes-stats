@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { USER_NAME, STATSFM_USER, RANGES, DEFAULT_RANGE, PLATFORMS, DEFAULT_PLATFORM } from "./config.js";
-import { fetchTop, fetchRecent, fetchClock, fetchGenres } from "./api/stats.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres, fetchFans } from "./api/stats.js";
 import { useStat } from "./hooks/useStat.js";
 import { artistCoverMap } from "./lib/artwork.js";
-import { day, isoDay, periodPhrase } from "./lib/format.js";
+import { day, isoDay, number, periodPhrase } from "./lib/format.js";
 import Section, { SectionBody } from "./components/Section.jsx";
 import Carousel from "./components/Carousel.jsx";
 import StatTiles from "./components/StatTiles.jsx";
 import GenreChips from "./components/GenreChips.jsx";
 import ListeningClock from "./components/ListeningClock.jsx";
 import RecentList from "./components/RecentList.jsx";
+import FanPlaces from "./components/FanPlaces.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import DetailPanel from "./components/DetailPanel.jsx";
 import DateRange from "./components/DateRange.jsx";
@@ -43,6 +44,8 @@ export default function App() {
   const clock = useStat((signal) => fetchClock(period, { signal, platform }), [period, platform]);
   const genres = useStat((signal) => fetchGenres(period, { signal, platform }), [period, platform]);
   const recent = useStat((signal) => fetchRecent({ signal, platform, range: period }), [period, platform]);
+  // Places parmi les fans sur stats.fm (null : autre plateforme ou pas de classements).
+  const fans = useStat((signal) => fetchFans(period, { signal, platform }), [period, platform]);
 
   // Page affichée : la page principale reste chargée (et garde sa période) pendant le récap.
   const [view, setView] = useState(viewOf);
@@ -147,6 +150,17 @@ export default function App() {
         <Carousel title="Top titres" subtitle={`Tes titres les plus écoutés ${phrase}`} stat={tracks} onOpen={openDetail} />
         <Carousel title="Top artistes" subtitle={`Tes artistes les plus écoutés ${phrase}`} stat={artists} round coverMap={coverMap} onOpen={openDetail} />
         <Carousel title="Top albums" subtitle={`Tes albums les plus écoutés ${phrase}`} stat={albums} onOpen={openDetail} />
+
+        {fans.state === "ok" && fans.data && (
+          <Section title="Toi face aux autres fans" subtitle={`Tes meilleures places parmi les fans sur stats.fm, ${fans.data.phrase}`}>
+            {fans.data.items.length ? (
+              <FanPlaces items={fans.data.items} onOpen={openDetail} />
+            ) : (
+              <p className="muted">{`Aucune place parmi les ${number(1000)} premiers fans ${fans.data.phrase}`}</p>
+            )}
+            <p className="muted fan-date">{`Classements stats.fm du ${day(fans.data.at)}`}</p>
+          </Section>
+        )}
 
         <Section title="Horloge d'écoute" subtitle={`Tes habitudes d'écoute au fil de la journée, ${phrase}`}>
           <SectionBody stat={clock} isEmpty={(d) => !d.total} skeletonHeight={300}>

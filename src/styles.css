@@ -211,6 +211,12 @@ button{cursor:pointer}
 .ranked-bar{display:block;height:4px;margin-top:5px;border-radius:999px;background:var(--surface)}
 .ranked-bar span{display:block;height:100%;border-radius:999px;background:var(--mint)}
 .ranked-n{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.fan-places .ranked-text{min-width:0}
+.fan-places .name,.fan-places .artist{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.fan-place{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.fan-place strong{font-size:16px;color:var(--mint)}
+.fan-place span{font-size:12px;color:var(--muted)}
+.fan-date{margin:10px 0 0;font-size:12px}
 .year-bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .year-bars li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;align-items:center;gap:12px}
 .year-bars-year{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}

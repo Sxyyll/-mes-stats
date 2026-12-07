@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, act, within, waitFor } from "@testing-library/react";
 import App from "./App.jsx";
-import { fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail, fetchRecap, fetchYears } from "./api/stats.js";
+import { fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail, fetchRecap, fetchYears, fetchFans } from "./api/stats.js";
 import { defaultRecapYear } from "./data/recap.js";
 
 vi.mock("./api/stats.js", () => ({
-  fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn(), fetchSearch: vi.fn(), fetchDetail: vi.fn(), fetchRecap: vi.fn(), fetchYears: vi.fn(),
+  fetchTop: vi.fn(), fetchRecent: vi.fn(), fetchClock: vi.fn(), fetchGenres: vi.fn(), fetchSearch: vi.fn(), fetchDetail: vi.fn(), fetchRecap: vi.fn(), fetchYears: vi.fn(), fetchFans: vi.fn(),
 }));
 
 const failure = () => Object.assign(new Error("fichier des écoutes injoignable"), { kind: "network" });
@@ -23,7 +23,8 @@ function defaults({ tracks = ok([item(1, "Supernova", 42)], 413), artists = ok([
 const section = (title) => screen.getByRole("heading", { name: title }).closest("section");
 
 beforeEach(() => {
-  [fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail, fetchRecap, fetchYears].forEach((f) => f.mockReset());
+  [fetchTop, fetchRecent, fetchClock, fetchGenres, fetchSearch, fetchDetail, fetchRecap, fetchYears, fetchFans].forEach((f) => f.mockReset());
+  fetchFans.mockResolvedValue(null);
   window.history.replaceState(null, "", "/");
 });
 
@@ -439,4 +440,46 @@ test("a fiche opened from the recap covers that year, and back closes it on the 
   });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByRole("heading", { level: 1, name: `Ton récap ${recapYear}` })).toBeInTheDocument();
+});
+
+const fansPart = (items) => ({ at: Date.UTC(2026, 11, 7, 4, 20) / 1000, phrase: "ces 4 dernières semaines", items });
+const trevor = { kind: "artist", id: 3, name: "Trevor Jones", sub: "artiste", cover: null, place: 1, size: 1000 };
+
+test("the fans part lists the best places and opens their fiche", async () => {
+  defaults();
+  fetchFans.mockResolvedValue(fansPart([trevor]));
+  fetchDetail.mockResolvedValue(supernovaDetail);
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Toi face aux autres fans" })).toBeInTheDocument();
+  const part = section("Toi face aux autres fans");
+  expect(within(part).getByText("Tes meilleures places parmi les fans sur stats.fm, ces 4 dernières semaines")).toBeInTheDocument();
+  expect(within(part).getByText("n°1")).toBeInTheDocument();
+  expect(within(part).getByText("Classements stats.fm du 7 décembre")).toBeInTheDocument();
+  fireEvent.click(within(part).getByRole("button", { name: /Trevor Jones/ }));
+  await waitFor(() => expect(fetchDetail).toHaveBeenCalledWith("artist", 3, "four_weeks", expect.anything()));
+});
+
+test("the fans part follows the period and the platform", async () => {
+  defaults();
+  render(<App />);
+  await screen.findByText("Supernova");
+  expect(fetchFans).toHaveBeenCalledWith("four_weeks", expect.objectContaining({ platform: "all" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Période" }), { target: { value: "half_yearly" } });
+  await waitFor(() => expect(fetchFans).toHaveBeenCalledWith("half_yearly", expect.objectContaining({ platform: "all" })));
+  fireEvent.change(screen.getByRole("combobox", { name: "Plateforme" }), { target: { value: "s" } });
+  await waitFor(() => expect(fetchFans).toHaveBeenCalledWith("half_yearly", expect.objectContaining({ platform: "s" })));
+});
+
+test("no fans part without places", async () => {
+  defaults();
+  render(<App />);
+  await screen.findByText("Supernova");
+  expect(screen.queryByRole("heading", { name: "Toi face aux autres fans" })).toBeNull();
+});
+
+test("the fans part says when no place is in the leaderboards", async () => {
+  defaults();
+  fetchFans.mockResolvedValue(fansPart([]));
+  render(<App />);
+  expect(await screen.findByText(/^Aucune place parmi les 1.000 premiers fans ces 4 dernières semaines$/)).toBeInTheDocument();
 });
