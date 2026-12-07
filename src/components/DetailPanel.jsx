@@ -82,6 +82,7 @@ export default function DetailPanel({ kind, id, range, phrase, label, allTime = 
               </button>
             )}
             {d.rank && <p className="detail-rank">{`n°${d.rank} de tes ${PLURAL[kind]} ${scopePhrase}`}</p>}
+            {d.fans && <FanLine fans={d.fans} name={d.name} />}
           </div>
         </div>
 
@@ -194,5 +195,20 @@ export default function DetailPanel({ kind, id, range, phrase, label, allTime = 
         )}
       </div>
     </div>
+  );
+}
+
+// Place parmi les fans sur stats.fm (classement des 1 000 plus gros auditeurs, voir data/fans.js).
+function FanLine({ fans, name }) {
+  const { place, size, mine, first, last, phrase } = fans;
+  if (!place) {
+    return <p className="detail-fans">{`Pas dans les ${number(size)} premiers fans sur stats.fm ${phrase} (le dernier en a ${number(last)})`}</p>;
+  }
+  const top = place === 1 ? "personne n'en a plus" : `le n°1 : ${number(first)}`;
+  return (
+    <p className="detail-fans">
+      <strong>{`n°${place} des fans ${ofName(name)} sur stats.fm ${phrase}`}</strong>
+      <span className="detail-fans-sub">{`sur ${number(size)} classés · tes ${number(mine)} ${mine === 1 ? "écoute" : "écoutes"} sur stats.fm · ${top}`}</span>
+    </p>
   );
 }

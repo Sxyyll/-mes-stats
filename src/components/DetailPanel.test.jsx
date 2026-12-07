@@ -292,3 +292,28 @@ test("a period without listens names the platform", async () => {
   open({ inPeriod: 0, rank: null }, { platform: "s", platformName: "Spotify" });
   expect(await screen.findByText("Aucune écoute sur Spotify ces 4 dernières semaines")).toBeInTheDocument();
 });
+
+const fans = { place: 61, size: 1000, mine: 111111, first: 729092, last: 9974, phrase: "depuis toujours" };
+
+test("gives the place among stats.fm fans, with the counts", async () => {
+  openAespa({ fans });
+  expect(await screen.findByText("n°61 des fans d'aespa sur stats.fm depuis toujours")).toBeInTheDocument();
+  expect(screen.getByText(`sur ${number(1000)} classés · tes ${number(111111)} écoutes sur stats.fm · le n°1 : ${number(729092)}`)).toBeInTheDocument();
+});
+
+test("a n°1 among the fans says nobody has more", async () => {
+  openAespa({ name: "Trevor Jones", fans: { ...fans, place: 1, mine: 4613, first: 4613, phrase: "ces 4 dernières semaines" } });
+  expect(await screen.findByText("n°1 des fans de Trevor Jones sur stats.fm ces 4 dernières semaines")).toBeInTheDocument();
+  expect(screen.getByText(`sur ${number(1000)} classés · tes ${number(4613)} écoutes sur stats.fm · personne n'en a plus`)).toBeInTheDocument();
+});
+
+test("outside the leaderboard gives the count of the last fan", async () => {
+  openAespa({ name: "Gracie Abrams", fans: { ...fans, place: 0, mine: 3405, first: 277051, last: 19558 } });
+  expect(await screen.findByText(`Pas dans les ${number(1000)} premiers fans sur stats.fm depuis toujours (le dernier en a ${number(19558)})`)).toBeInTheDocument();
+});
+
+test("no fans line without a place", async () => {
+  openAespa({ fans: null });
+  await screen.findByRole("heading", { name: "aespa" });
+  expect(screen.queryByText(/des fans|premiers fans/)).toBeNull();
+});

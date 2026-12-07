@@ -192,6 +192,9 @@ button{cursor:pointer}
 .detail .name,.detail .artist{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .detail-album{display:block;margin:2px 0 0;padding:0;border:0;background:none;color:var(--ink);font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--mint);text-underline-offset:3px;overflow-wrap:anywhere}
 .detail-rank{margin:6px 0 0;color:var(--mint);font-size:13px;font-weight:700}
+.detail-fans{margin:6px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.detail-fans strong{display:block;color:var(--ink);font-weight:700}
+.detail-fans-sub{display:block;margin-top:2px;font-size:12px}
 .detail-switch{display:inline-flex;flex-wrap:wrap;gap:4px;margin:20px 0 0;padding:4px;border-radius:999px;background:var(--surface)}
 .detail-switch button{min-height:36px;padding:6px 16px;border:0;border-radius:999px;background:none;color:var(--muted);font-weight:700}
 .detail-switch button[aria-pressed=true]{background:var(--mint);color:var(--mint-ink)}
